@@ -94,12 +94,12 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
   )
 
   useEffect(() => {
-    if (!timed) return
+    if (!timed || showFeedback) return
     const id = window.setInterval(() => {
       setRemainingMs((ms) => Math.max(0, ms - 100))
     }, 100)
     return () => window.clearInterval(id)
-  }, [timed, index])
+  }, [timed, showFeedback, index])
 
   useEffect(() => {
     if (timed && remainingMs === 0 && !answeredRef.current) {
