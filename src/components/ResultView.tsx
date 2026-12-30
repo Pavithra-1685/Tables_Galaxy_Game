@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
+import { Mascot } from './Mascot'
 import type { SessionResult } from '../types'
 
 interface ResultViewProps {
@@ -9,10 +10,10 @@ interface ResultViewProps {
 }
 
 const MESSAGES = [
-  'Keep practising — every try makes you stronger! 💪',
-  'Nice work! You are getting the hang of it! 🌱',
-  'Great job! You really know your tables! 🌟',
-  'Superstar! Perfect or nearly perfect! 🏆',
+  'Keep trying — every mission makes you stronger! 💪',
+  'Nice work! Pip is proud of you! 🌟',
+  'Great job! You really know your tables! ⭐',
+  'Superstar! Pip says you are a math hero! 🏆',
 ]
 
 export function ResultView({ result, onRetry, onLearnTable, onHome }: ResultViewProps) {
@@ -22,13 +23,24 @@ export function ResultView({ result, onRetry, onLearnTable, onHome }: ResultView
   const reviewed = mistakesOnly ? mistakes : result.answers
   const tableLabel =
     result.tables.length === 1
-      ? `the ${result.tables[0]}× table`
-      : `${result.tables.length} mixed tables`
+      ? `Planet ${result.tables[0]}×`
+      : `${result.tables.length} planets`
 
   return (
     <div className="view result-view">
       <section className="card result-hero">
-        <span className="eyebrow">{result.mode === 'quiz' ? 'Quiz complete' : 'Practice complete'}</span>
+        <div className="confetti" aria-hidden="true">
+          {Array.from({ length: 14 }, (_, i) => (
+            <span key={i} className={`confetti-piece confetti-${i % 4}`} style={{ '--i': i } as CSSProperties} />
+          ))}
+        </div>
+        <span className="eyebrow">Mission complete</span>
+        <Mascot
+          mood="cheer"
+          message={MESSAGES[result.stars]}
+          size="large"
+          onTapMessage="High five! You did it!"
+        />
         <div className="result-stars" aria-label={`${result.stars} out of 3 stars`}>
           {'★'.repeat(result.stars)}
           {'☆'.repeat(3 - result.stars)}
@@ -54,7 +66,7 @@ export function ResultView({ result, onRetry, onLearnTable, onHome }: ResultView
 
         <div className="cta-row">
           <button type="button" className="btn btn-primary btn-large" onClick={onRetry}>
-            🔁 Try again
+            🔁 Play again
           </button>
           {result.tables.length === 1 && (
             <button
@@ -62,11 +74,11 @@ export function ResultView({ result, onRetry, onLearnTable, onHome }: ResultView
               className="btn btn-ghost"
               onClick={() => onLearnTable(result.tables[0])}
             >
-              📖 Review {result.tables[0]}× table
+              📖 Visit Planet {result.tables[0]}×
             </button>
           )}
           <button type="button" className="btn btn-ghost" onClick={onHome}>
-            Back to home
+            Back to map
           </button>
         </div>
       </section>
@@ -74,7 +86,7 @@ export function ResultView({ result, onRetry, onLearnTable, onHome }: ResultView
       <section className="card" aria-labelledby="review-title">
         <div className="section-head">
           <div>
-            <h3 id="review-title">Answer review</h3>
+            <h3 id="review-title">Mission log</h3>
             <p className="muted">{mistakes.length} to revisit</p>
           </div>
           {mistakes.length > 0 && (
@@ -99,9 +111,7 @@ export function ResultView({ result, onRetry, onLearnTable, onHome }: ResultView
                   {question.factorA} × {question.factorB} = <strong>{question.answer}</strong>
                 </span>
                 <span className="review-given">
-                  {timedOut
-                    ? 'Time ran out'
-                    : `You answered ${given}`}
+                  {timedOut ? 'Time ran out' : `You answered ${given}`}
                 </span>
               </li>
             ))}
