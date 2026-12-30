@@ -35,8 +35,15 @@ Open the URL shown by Vite (default: http://localhost:5173).
 ## Home screen
 
 Simple and child-friendly: Pip the owl, one sentence, one big **Start mission**
-button, and two small links (**Browse a table** for focused planet practice and
-**For parents & teachers** for analytics). No mode cards, planet grid, or settings.
+button, two small links (**Browse a table** and **For parents & teachers**), and a
+compact **Pick or enter a number (2–12)** card. Use the `−` / `+` stepper, type a
+number and press **Learn N× table**, or tap a quick chip (`2×`–`12×`) to open a
+focused learn-and-memorize screen for that table. No mode cards or settings.
+
+The table screen shows skip-counting, a `familiar / mastered` memory progress bar,
+and all 12 facts with their current memory status. **Hide answers to memorize**
+turns every answer into `?`; tap a card to reveal and hear it. **Practice the N×
+table** launches an adaptive mission limited to that table.
 
 During a mission there are **no multiple-choice options**: the child types the
 product using an on-screen numeric keypad (`0`–`9`, `⌫`, `✓`) or the keyboard

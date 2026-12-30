@@ -18,6 +18,8 @@ export default function App() {
   const [tab, setTab] = useState<AppTab>('play')
   const [view, setView] = useState<View>('home')
   const [browseTable, setBrowseTable] = useState(2)
+  const [tableInput, setTableInput] = useState('2')
+  const [inputError, setInputError] = useState('')
   const [soundOn, setSoundOn] = useState(true)
   const [config, setConfig] = useState<SessionConfig | null>(null)
   const [result, setResult] = useState<SessionResult | null>(null)
@@ -66,6 +68,32 @@ export default function App() {
     if (window.confirm('Reset all stars, question memories, and analytics on this device?')) {
       reset()
     }
+  }
+
+  function parsedTable(raw: string): number | null {
+    const value = Number(raw.trim())
+    return Number.isInteger(value) && value >= 2 && value <= 12 ? value : null
+  }
+
+  function stepTable(delta: number) {
+    const current = parsedTable(tableInput) ?? browseTable
+    const next = Math.min(12, Math.max(2, current + delta))
+    setTableInput(String(next))
+    setInputError('')
+    playSound('tap')
+  }
+
+  function openTable(explicit?: number) {
+    const next = explicit ?? parsedTable(tableInput)
+    if (next === null) {
+      setInputError('Enter a number from 2 to 12.')
+      return
+    }
+    setInputError('')
+    setTableInput(String(next))
+    setBrowseTable(next)
+    playSound('tap')
+    setView('learn')
   }
 
   return (
@@ -134,13 +162,72 @@ export default function App() {
                     )}
                   </div>
                 </section>
+
+                <section className="card pick-table-card" aria-labelledby="pick-table-title">
+                  <div className="pick-table-head">
+                    <span className="eyebrow">Learn one table</span>
+                    <h3 id="pick-table-title">Pick or enter a number (2–12)</h3>
+                  </div>
+                  <div className="table-entry-row">
+                    <div className="number-stepper" role="group" aria-label="Table number">
+                      <button
+                        type="button"
+                        onClick={() => stepTable(-1)}
+                        aria-label="Smaller number"
+                      >
+                        −
+                      </button>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={2}
+                        max={12}
+                        value={tableInput}
+                        aria-label="Table number (2 to 12)"
+                        onChange={(e) => {
+                          setTableInput(e.target.value)
+                          setInputError('')
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') openTable()
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => stepTable(1)}
+                        aria-label="Larger number"
+                      >
+                        +
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => openTable()}
+                    >
+                      Learn {parsedTable(tableInput) ?? browseTable}× table →
+                    </button>
+                  </div>
+                  {inputError && <p className="input-error" role="alert">{inputError}</p>}
+                  <div className="pick-table-chips" role="group" aria-label="Quick table pick">
+                    {TABLES.map((t) => (
+                      <button key={t} type="button" className="chip" onClick={() => openTable(t)}>
+                        {t}×
+                      </button>
+                    ))}
+                  </div>
+                </section>
               </div>
             )}
 
             {view === 'learn' && (
               <LearnView
                 table={browseTable}
-                onChangeTable={setBrowseTable}
+                memories={state.memories}
+                onChangeTable={(table) => {
+                  setBrowseTable(table)
+                  setTableInput(String(table))
+                }}
                 onPractice={(table) => startSession([table])}
                 onBack={() => setView('home')}
               />
