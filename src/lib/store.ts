@@ -1,26 +1,24 @@
-import { emptyLearningState } from './learningModel'
-import { emptyProgress, loadProgress } from './progress'
+import { emptyLearningState } from './adventure'
 import type { LearningState } from '../types'
 
-const STORAGE_KEY = 'tables-galaxy-learning-v2'
-const LEGACY_KEY = 'tables-galaxy-progress-v1'
+const STORAGE_KEY = 'tables-galaxy-adventure-v3'
 
 export function loadLearningState(): LearningState {
-  if (typeof window === 'undefined') return emptyLearningState(emptyProgress())
+  if (typeof window === 'undefined') return emptyLearningState()
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<LearningState>
       return {
         memories: parsed.memories && typeof parsed.memories === 'object' ? parsed.memories : {},
+        levels: parsed.levels && typeof parsed.levels === 'object' ? parsed.levels : {},
         sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
-        progress: parsed.progress ?? loadProgress(),
       }
     }
   } catch {
     // Fall through to a fresh state if storage is corrupt.
   }
-  return emptyLearningState(loadProgress())
+  return emptyLearningState()
 }
 
 export function saveLearningState(state: LearningState): void {
@@ -28,18 +26,12 @@ export function saveLearningState(state: LearningState): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
   } catch {
-    // Storage may be unavailable (private mode / quota); keep state in memory.
+    // Ignore storage errors (private browsing / quota).
   }
 }
 
 export function clearLearningState(): LearningState {
-  if (typeof window !== 'undefined') {
-    try {
-      window.localStorage.removeItem(STORAGE_KEY)
-      window.localStorage.removeItem(LEGACY_KEY)
-    } catch {
-      // Ignore storage errors.
-    }
-  }
-  return emptyLearningState(emptyProgress())
+  const fresh = emptyLearningState()
+  saveLearningState(fresh)
+  return fresh
 }

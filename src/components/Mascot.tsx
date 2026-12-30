@@ -17,7 +17,7 @@ export function Mascot({
   mood,
   message,
   size = 'medium',
-  onTapMessage = 'You can do it! Let’s multiply!',
+  onTapMessage = 'You can do it! Let’s explore the galaxy!',
   showSpeech = true,
 }: MascotProps) {
   const [tapped, setTapped] = useState(false)

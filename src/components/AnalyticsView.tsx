@@ -1,18 +1,22 @@
 import { useMemo, useState } from 'react'
 import { TrendChart } from './TrendChart'
 import {
-  buildAnalytics,
-  buildForecast,
   DAY_MS,
   FAMILIARITY_LABELS,
-  REASON_LABELS,
-} from '../lib/learningModel'
-import { TABLES } from '../types'
-import type { Familiarity, LearningState } from '../types'
+  OP_LABEL,
+  OP_SYMBOL,
+  OPERATIONS,
+  PLANETS,
+  PRACTICE_LEVELS,
+  TOTAL_LEVELS,
+  buildAnalytics,
+  describeOperation,
+  levelSpec,
+} from '../lib/adventure'
+import type { Familiarity, LearningState, Operation } from '../types'
 
 interface AnalyticsViewProps {
   state: LearningState
-  selectedTables: number[]
   onReset: () => void
 }
 
@@ -38,27 +42,19 @@ function formatDue(dueAt: number, now: number): string {
   return `In ${days}d`
 }
 
-export function AnalyticsView({ state, selectedTables, onReset }: AnalyticsViewProps) {
+export function AnalyticsView({ state, onReset }: AnalyticsViewProps) {
   const now = Date.now()
   const analytics = useMemo(() => buildAnalytics(state, now), [state])
-  const forecast = useMemo(
-    () => buildForecast(state.memories, selectedTables, now, 10),
-    [state.memories, selectedTables],
-  )
+  const totalFacts = Math.max(1, analytics.totals.seenFacts)
 
-  const [tableFilter, setTableFilter] = useState<string>('all')
+  const [opFilter, setOpFilter] = useState<string>('all')
   const [statusFilter, setStatusFilter] = useState<string>('attention')
   const [query, setQuery] = useState('')
   const [showAllFacts, setShowAllFacts] = useState(false)
 
   const filteredFacts = analytics.facts.filter((fact) => {
-    if (tableFilter !== 'all') {
-      const table = Number(tableFilter)
-      if (fact.key.split('x').map(Number).every((n) => n !== table)) return false
-    }
-    if (statusFilter === 'attention' && !['unseen', 'unfamiliar', 'learning'].includes(fact.familiarity)) {
-      return false
-    }
+    if (opFilter !== 'all' && fact.op !== opFilter) return false
+    if (statusFilter === 'attention' && !PRACTICE_LEVELS.includes(fact.familiarity)) return false
     if (statusFilter === 'mastered' && fact.familiarity !== 'mastered') return false
     if (query.trim() && !fact.label.includes(query.trim())) return false
     return true
@@ -69,11 +65,11 @@ export function AnalyticsView({ state, selectedTables, onReset }: AnalyticsViewP
     <div className="view analytics-view">
       <section className="analytics-intro">
         <span className="eyebrow">Parent & teacher insights</span>
-        <h2>Learning evidence & forecast</h2>
+        <h2>Adventure learning evidence</h2>
         <p className="muted">
-          Pip remembers every fact (3 × 7 and 7 × 3 count as one). Each mission focuses
-          on unfamiliar, new, and due-to-be-reviewed facts so practice builds weak
-          spots instead of repeating what the child already knows.
+          Pip remembers every answer across addition, subtraction, multiplication and
+          division. Each fact is stored with attempts, accuracy, streaks, response time,
+          and a forgetting-curve review date — including facts from any-numbers training.
         </p>
       </section>
 
@@ -87,18 +83,16 @@ export function AnalyticsView({ state, selectedTables, onReset }: AnalyticsViewP
           <span className="kpi-label">Overall accuracy</span>
         </div>
         <div className="card kpi-card">
-          <span className="kpi-value">
-            {analytics.totals.masteredFacts}/{analytics.totals.totalFacts}
-          </span>
-          <span className="kpi-label">Facts mastered</span>
+          <span className="kpi-value">{analytics.totals.stars} / {TOTAL_LEVELS * 3}</span>
+          <span className="kpi-label">Stars earned</span>
         </div>
         <div className="card kpi-card">
-          <span className="kpi-value">{analytics.totals.unfamiliarFacts}</span>
-          <span className="kpi-label">Facts still learning</span>
+          <span className="kpi-value">{analytics.totals.levelsCleared} / {TOTAL_LEVELS}</span>
+          <span className="kpi-label">Levels cleared</span>
         </div>
         <div className="card kpi-card">
-          <span className="kpi-value">{analytics.totals.totalLevelUps}</span>
-          <span className="kpi-label">Facts levelled up</span>
+          <span className="kpi-value">{analytics.totals.seenFacts}</span>
+          <span className="kpi-label">Facts in memory</span>
         </div>
         <div className="card kpi-card">
           <span className="kpi-value">
@@ -108,13 +102,34 @@ export function AnalyticsView({ state, selectedTables, onReset }: AnalyticsViewP
         </div>
       </section>
 
+      <section className="card" aria-labelledby="ops-title">
+        <div className="section-head">
+          <div>
+            <span className="eyebrow">By operation</span>
+            <h3 id="ops-title">Skills across all four operations</h3>
+          </div>
+        </div>
+        <div className="op-summary-grid">
+          {OPERATIONS.map((op: Operation) => {
+            const b = analytics.byOperation[op]
+            return (
+              <div key={op} className="op-summary">
+                <strong>{OP_SYMBOL[op]} {OP_LABEL[op]}</strong>
+                <span className="op-summary-metric">{b.answered ? `${b.accuracy}% accuracy` : 'Not practised yet'}</span>
+                <span className="muted">{b.seen} facts · {b.unfamiliar} need work · {b.mastered} mastered</span>
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
       <section className="card" aria-labelledby="trend-title">
         <div className="section-head">
           <div>
             <span className="eyebrow">Trend</span>
             <h3 id="trend-title">Accuracy across missions</h3>
             <p className="muted">
-              Compare overall accuracy with performance on unfamiliar vs familiar questions.
+              Compare overall accuracy with performance on unfamiliar vs familiar facts.
             </p>
           </div>
         </div>
@@ -147,7 +162,7 @@ export function AnalyticsView({ state, selectedTables, onReset }: AnalyticsViewP
         <div className="section-head">
           <div>
             <span className="eyebrow">Mastery map</span>
-            <h3 id="distribution-title">Familiarity across all {analytics.totals.totalFacts} facts</h3>
+            <h3 id="distribution-title">Familiarity across {analytics.totals.seenFacts} remembered facts</h3>
           </div>
         </div>
         <div className="distribution-bar" role="img" aria-label="Facts by familiarity level">
@@ -159,7 +174,7 @@ export function AnalyticsView({ state, selectedTables, onReset }: AnalyticsViewP
                 key={level}
                 className="distribution-segment"
                 style={{
-                  width: `${(count / analytics.totals.totalFacts) * 100}%`,
+                  width: `${(count / totalFacts) * 100}%`,
                   background: DISTRIBUTION_COLORS[level],
                 }}
                 title={`${FAMILIARITY_LABELS[level]}: ${count}`}
@@ -176,149 +191,54 @@ export function AnalyticsView({ state, selectedTables, onReset }: AnalyticsViewP
           ))}
         </div>
         <div className="model-note">
-          <strong>How familiarity works:</strong> Unseen = never tried · Unfamiliar = under 60%
+          <strong>How memory works:</strong> Unseen = never tried · Unfamiliar = under 60%
           accuracy or fewer than 2 correct in a row · Learning = 2+ in a row · Familiar =
           3+ in a row and 75%+ · Mastered = 5+ in a row, 90%+, and still retrievable
           (forgetting curve: retention = 2<sup>−days / stability</sup>).
         </div>
       </section>
 
-      <section className="card" aria-labelledby="forecast-title">
+      <section className="card" aria-labelledby="planets-title">
         <div className="section-head">
           <div>
-            <span className="eyebrow">Looking ahead</span>
-            <h3 id="forecast-title">Questions likely to appear next</h3>
-            <p className="muted">
-              {selectedTables.length === TABLES.length
-                ? 'Across all tables (2×–12×)'
-                : `For planets ${selectedTables.join(', ')}`}, based on current memory and a
-              simulation of the next 3 missions (assuming one mission per day).
-            </p>
+            <span className="eyebrow">Adventure progress</span>
+            <h3 id="planets-title">Planet checkpoints</h3>
           </div>
         </div>
-
-        <div className="forecast-grid">
-          <div className="forecast-block">
-            <h4>🔔 Due for review / retry soon</h4>
-            {forecast.dueNow.length ? (
-              <div className="chip-list">
-                {forecast.dueNow.map((item) => (
-                  <span key={item.key} className="forecast-chip chip-due" title={item.note}>
-                    {item.label} <small>{item.probability}% need</small>
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="muted">Nothing overdue yet.</p>
-            )}
-          </div>
-
-          <div className="forecast-block">
-            <h4>🌱 Next new facts</h4>
-            {forecast.newQueue.length ? (
-              <div className="chip-list">
-                {forecast.newQueue.map((item) => (
-                  <span key={item.key} className="forecast-chip chip-new" title={item.note}>
-                    {item.label}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="muted">All facts on these planets have been introduced.</p>
-            )}
-          </div>
-        </div>
-
-        <div className="forecast-block">
-          <h4>📅 Scheduled reviews over the next 7 days</h4>
-          <div className="calendar-row">
-            {forecast.upcomingByDay.map((day) => (
-              <div key={day.dayOffset} className="calendar-day">
-                <strong>{day.label}</strong>
-                {day.items.length ? (
-                  <div className="chip-list">
-                    {day.items.map((item) => (
-                      <span key={item.key} className="forecast-chip chip-due">
-                        {item.label}
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <span className="muted">None</span>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {forecast.relatedForWeak.filter((g) => g.related.length > 0).length > 0 && (
-          <div className="forecast-block">
-            <h4>🔗 Related facts that can appear as weak facts improve</h4>
-            <div className="related-list">
-              {forecast.relatedForWeak
-                .filter((g) => g.related.length > 0)
-                .map((group) => (
-                  <div key={group.weak} className="related-row">
-                    <span className="related-weak">{group.weak} needs work →</span>
-                    <div className="chip-list">
-                      {group.related.map((item) => (
-                        <span key={item.key} className="forecast-chip chip-related" title={item.note}>
-                          {item.label}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-            </div>
-          </div>
-        )}
-
-        <div className="forecast-block">
-          <h4>🚀 Simulated next 3 missions</h4>
-          <div className="mission-preview-grid">
-            {forecast.predictedMissions.map((m) => (
-              <div key={m.mission} className="mission-preview">
-                <div className="mission-preview-head">
-                  <strong>Mission {m.mission}</strong>
-                  <span className="pill pill-neutral">~{m.expectedAccuracy}% expected</span>
+        <div className="planet-progress-grid">
+          {PLANETS.map((planet) => {
+            const ids = Array.from({ length: 5 }, (_, i) => planet.index * 5 + i + 1)
+            const stars = ids.reduce((sum, id) => sum + (state.levels[id]?.stars ?? 0), 0)
+            const cleared = ids.filter((id) => (state.levels[id]?.stars ?? 0) >= 1).length
+            return (
+              <div key={planet.index} className="planet-progress">
+                <span className="planet-progress-icon" aria-hidden="true">{planet.icon}</span>
+                <div>
+                  <strong>{planet.name}</strong>
+                  <span className="muted">{describeOperation(levelSpec(ids[0]).op)}</span>
                 </div>
-                <div className="chip-list">
-                  {m.items.map((item, i) => (
-                    <span key={`${item.key}-${i}`} className={`forecast-chip chip-${item.reason}`} title={REASON_LABELS[item.reason]}>
-                      {item.label} <small>{REASON_LABELS[item.reason]}</small>
-                    </span>
-                  ))}
-                </div>
+                <span className="pill pill-neutral">★ {stars}/15 · {cleared}/5</span>
               </div>
-            ))}
-          </div>
-          <div className="model-note">
-            <strong>Live selection model:</strong> after every answer, Pip updates that
-            fact’s memory and picks the next question from the refreshed progress.
-            Missed facts enter a short retry queue and return a few questions later
-            in the exact order they were missed. Otherwise ~75–90% of slots draw from
-            unseen, weak, or overdue facts (priority-ranked), with the rest familiar
-            facts for retention (max 2 in a row). Retention decays with the forgetting
-            curve; answer order alternates when only one direction has been seen.
-          </div>
+            )
+          })}
         </div>
       </section>
 
       <section className="card" aria-labelledby="facts-title">
         <div className="section-head">
           <div>
-            <span className="eyebrow">Per-question memory</span>
-            <h3 id="facts-title">Question mastery & priority</h3>
+            <span className="eyebrow">Per-record memory</span>
+            <h3 id="facts-title">Question mastery & review schedule</h3>
             <p className="muted">Sorted by how urgently Pip plans to show each fact next.</p>
           </div>
         </div>
         <div className="filter-row">
           <label>
-            Planet
-            <select value={tableFilter} onChange={(e) => setTableFilter(e.target.value)}>
-              <option value="all">All planets</option>
-              {TABLES.map((t) => (
-                <option key={t} value={t}>{t}× table</option>
+            Operation
+            <select value={opFilter} onChange={(e) => setOpFilter(e.target.value)}>
+              <option value="all">All operations</option>
+              {OPERATIONS.map((op) => (
+                <option key={op} value={op}>{OP_SYMBOL[op]} {OP_LABEL[op]}</option>
               ))}
             </select>
           </label>
@@ -335,7 +255,7 @@ export function AnalyticsView({ state, selectedTables, onReset }: AnalyticsViewP
             <input
               type="search"
               value={query}
-              placeholder="e.g. 3 × 7"
+              placeholder="e.g. 12 × 7 or 48 ÷ 6"
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
@@ -351,7 +271,7 @@ export function AnalyticsView({ state, selectedTables, onReset }: AnalyticsViewP
                 <th>Accuracy</th>
                 <th>Streak</th>
                 <th>Recall now</th>
-                <th>Priority</th>
+                <th>Avg time</th>
                 <th>Next review</th>
               </tr>
             </thead>
@@ -364,7 +284,7 @@ export function AnalyticsView({ state, selectedTables, onReset }: AnalyticsViewP
                   <td>{f.attempts ? `${f.accuracy}%` : '—'}</td>
                   <td>{f.streak}</td>
                   <td>{f.attempts ? `${f.retention}%` : '—'}</td>
-                  <td>{f.priority}</td>
+                  <td>{f.avgResponseMs ? `${(f.avgResponseMs / 1000).toFixed(1)}s` : '—'}</td>
                   <td>{formatDue(f.dueAt, now)}</td>
                 </tr>
               ))}
@@ -399,20 +319,24 @@ export function AnalyticsView({ state, selectedTables, onReset }: AnalyticsViewP
                   <th>Mode</th>
                   <th>Accuracy</th>
                   <th>Unfamiliar focus</th>
-                  <th>New facts</th>
                   <th>Level ups</th>
+                  <th>Avg time</th>
                   <th>Stars</th>
                 </tr>
               </thead>
               <tbody>
-                {state.sessions.slice(-12).reverse().map((s) => (
+                {state.sessions.filter((s) => s.completed).slice(-12).reverse().map((s) => (
                   <tr key={s.id}>
                     <td>{formatDate(s.at)}</td>
-                    <td className="capitalize">{s.mode}</td>
+                    <td>
+                      {s.mode === 'level' && s.levelId !== null
+                        ? `Level ${s.levelId}`
+                        : describeOperation(s.op)}
+                    </td>
                     <td>{Math.round((s.correct / s.total) * 100)}%</td>
                     <td>{Math.round((s.unfamiliarCount / s.total) * 100)}%</td>
-                    <td>{s.newFactsCount}</td>
                     <td>{s.levelUps}</td>
+                    <td>{(s.avgResponseMs / 1000).toFixed(1)}s</td>
                     <td>{'★'.repeat(s.stars)}{'☆'.repeat(3 - s.stars)}</td>
                   </tr>
                 ))}

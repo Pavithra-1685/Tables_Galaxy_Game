@@ -1,36 +1,104 @@
-export const TABLES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const
-
-export type TableNumber = (typeof TABLES)[number]
-export type Mode = 'learn' | 'practice' | 'quiz'
-export type SessionMode = Exclude<Mode, 'learn'>
+export type Operation = 'add' | 'sub' | 'mul' | 'div'
+export type LevelOperation = Operation | 'mix'
 export type Familiarity = 'unseen' | 'unfamiliar' | 'learning' | 'familiar' | 'mastered'
 export type SelectionReason = 'new' | 'weak' | 'due' | 'reinforce' | 'retry'
 
+export const OPERATIONS: Operation[] = ['add', 'sub', 'mul', 'div']
+export const OP_SYMBOL: Record<Operation, string> = {
+  add: '+',
+  sub: '−',
+  mul: '×',
+  div: '÷',
+}
+export const OP_LABEL: Record<Operation, string> = {
+  add: 'Addition',
+  sub: 'Subtraction',
+  mul: 'Multiplication',
+  div: 'Division',
+}
+
 export interface Question {
   id: string
-  factorA: number
-  factorB: number
+  op: Operation
+  a: number
+  b: number
   answer: number
-  /** Why the adaptive model selected this question. */
   reason: SelectionReason
-  /** Familiarity level at the moment the question was generated. */
   familiarity: Familiarity
+  levelId: number | null
 }
 
 export interface AnswerRecord {
   question: Question
   given: number | null
   correct: boolean
-  timedOut: boolean
-  /** Time from question display to answer, in milliseconds. */
   responseMs: number
   familiarityAtAsk: Familiarity
   reason: SelectionReason
 }
 
+export interface FactMemory {
+  key: string
+  op: Operation
+  a: number
+  b: number
+  attempts: number
+  correct: number
+  consecutiveCorrect: number
+  lapses: number
+  lastSeenAt: number
+  ease: number
+  stabilityDays: number
+  dueAt: number
+  avgResponseMs: number
+  history: Array<{ at: number; correct: boolean; responseMs: number }>
+}
+
+export interface LevelSpec {
+  id: number
+  planet: number
+  name: string
+  op: LevelOperation
+  min: number
+  max: number
+  count: number
+}
+
+export interface LevelRecord {
+  stars: number
+  bestScore: number
+  attempts: number
+}
+
+export interface SessionSummary {
+  id: string
+  at: number
+  completed: boolean
+  mode: 'level' | 'trainer'
+  levelId: number | null
+  op: LevelOperation
+  total: number
+  correct: number
+  stars: number
+  elapsedSeconds: number
+  unfamiliarCount: number
+  levelUps: number
+  avgResponseMs: number
+  answers: AnswerRecord[]
+}
+
+export interface LearningState {
+  memories: Record<string, FactMemory>
+  levels: Record<number, LevelRecord>
+  sessions: SessionSummary[]
+}
+
 export interface SessionResult {
-  mode: SessionMode
-  tables: number[]
+  /** False when a mission is abandoned mid-way; memories still get saved. */
+  finalized?: boolean
+  mode: 'level' | 'trainer'
+  levelId: number | null
+  op: LevelOperation
   answers: AnswerRecord[]
   correct: number
   total: number
@@ -39,70 +107,13 @@ export interface SessionResult {
   elapsedSeconds: number
 }
 
-export interface TableStat {
-  bestScore: number
-  stars: number
-  sessions: number
-}
-
-export interface Progress {
-  tables: Record<number, TableStat>
-  totalSessions: number
-  totalCorrect: number
-  totalAnswered: number
-}
-
-/** Memory of a single canonical multiplication fact (commutative: 3x7 == 7x3). */
-export interface FactMemory {
-  key: string
-  a: number
-  b: number
-  attempts: number
-  correct: number
-  consecutiveCorrect: number
-  lapses: number
-  lastSeenAt: number
-  lastCorrectAt: number | null
-  /** SM-2-like ease factor, 1.3 - 3.0. */
-  ease: number
-  /** Spaced-repetition stability (days) used by the forgetting curve. */
-  stabilityDays: number
-  /** Next scheduled review time (ms epoch). */
-  dueAt: number
-  /** Average time to answer (ms). */
-  avgResponseMs: number
-  /** Whether each factor order (a×b and b×a) has been seen. */
-  seenOrders: { forward: boolean; reverse: boolean }
-  history: Array<{ at: number; correct: boolean; timedOut: boolean; responseMs: number }>
-}
-
-export interface SessionSummary {
-  id: string
-  at: number
-  mode: SessionMode
-  tables: number[]
-  total: number
-  correct: number
-  stars: number
-  elapsedSeconds: number
-  unfamiliarCount: number
-  familiarCount: number
-  newFactsCount: number
-  levelUps: number
-  avgResponseMs: number
-  answers: AnswerRecord[]
-}
-
-export interface LearningState {
-  memories: Record<string, FactMemory>
-  sessions: SessionSummary[]
-  progress: Progress
-}
-
 export interface SessionConfig {
-  mode: SessionMode
-  tables: number[]
+  mode: 'level' | 'trainer'
+  levelId: number | null
+  op: LevelOperation
+  count: number
   /** Snapshot of progress at mission start; selection refreshes after every answer. */
   memories: Record<string, FactMemory>
-  questionCount: number
+  /** Optional first question, used by the "train any numbers" drill. */
+  seed?: Question
 }

@@ -35,7 +35,7 @@ export function Header({
           </span>
           <div>
             <h1>Tables Galaxy</h1>
-            <p className="brand-tagline">Pip’s multiplication adventure</p>
+            <p className="brand-tagline">Pip’s planet adventure</p>
           </div>
         </div>
       </div>
@@ -64,11 +64,11 @@ export function Header({
           onClick={onToggleSound}
           aria-pressed={soundOn}
           aria-label={soundOn ? 'Turn sound off' : 'Turn sound on'}
-          title={soundOn ? 'Sound on' : 'Sound off'}
+          title={soundOn ? 'Sound on — tap to mute' : 'Sound off — tap to unmute'}
         >
           {soundOn ? '🔊' : '🔇'}
         </button>
-        <div className="star-counter" title="Stars earned from missions">
+        <div className="star-counter" title="Stars earned from levels">
           <span aria-hidden="true">★</span>
           <strong>{stars}</strong>
         </div>

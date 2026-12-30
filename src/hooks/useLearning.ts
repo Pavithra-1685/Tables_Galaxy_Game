@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { recordSession } from '../lib/learningModel'
+import { recordSession } from '../lib/adventure'
 import { clearLearningState, loadLearningState, saveLearningState } from '../lib/store'
 import type { LearningState, SessionResult } from '../types'
 

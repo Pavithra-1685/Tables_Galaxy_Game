@@ -1,4 +1,4 @@
-import type { TrendPoint } from '../lib/learningModel'
+import type { TrendPoint } from '../lib/adventure'
 
 export interface TrendSeries {
   key: 'accuracy' | 'unfamiliarAccuracy' | 'familiarAccuracy'

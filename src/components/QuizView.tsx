@@ -3,51 +3,60 @@ import { Mascot, type MascotMood } from './Mascot'
 import { RocketArt } from './RocketArt'
 import {
   FAMILIAR_LEVELS,
+  OP_SYMBOL,
   REASON_LABELS,
   factKey,
+  formatFact,
+  levelSpec,
+  poolForLevel,
+  poolForTrainer,
   questionCue,
   selectNextQuestion,
+  starsForScore,
   updateMemoryWithAnswer,
   updateRetryQueue,
+  type Candidate,
   type RetryItem,
-} from '../lib/learningModel'
-import { starsForScore } from '../lib/questions'
+} from '../lib/adventure'
 import { playSound } from '../lib/sound'
-import { isSpeechAvailable, speak } from '../lib/speech'
+import { isSpeechAvailable, speak, speakSymbol } from '../lib/speech'
 import type { AnswerRecord, FactMemory, Question, SessionConfig, SessionResult } from '../types'
 
-const CHEERS = ['Brilliant! 🎉', 'Spot on! ⭐', 'Super multiplying! 🚀', 'You got it! ✨']
-const MAX_DIGITS = 3
+const CHEERS = ['Brilliant! 🎉', 'Spot on! ⭐', 'Super flying! 🚀', 'You got it! ✨']
+const MAX_DIGITS = 5
 
 interface SessionLive {
   answers: AnswerRecord[]
   memories: Record<string, FactMemory>
   retryQueue: RetryItem[]
   question: Question
+  pool: Candidate[]
 }
 
 interface QuizViewProps {
   config: SessionConfig
   onComplete: (result: SessionResult) => void
-  onExit: () => void
+  onExit: (answers: AnswerRecord[]) => void
 }
 
 function initialLive(config: SessionConfig): SessionLive {
-  return {
-    answers: [],
-    memories: config.memories,
-    retryQueue: [],
-    question: selectNextQuestion({
+  const pool = config.seed
+    ? poolForTrainer(config.seed.op, config.seed.a, config.seed.b)
+    : poolForLevel(levelSpec(config.levelId ?? 1))
+  const question =
+    config.seed ??
+    selectNextQuestion({
       memories: config.memories,
-      tables: config.tables,
+      pool,
       seenKeys: new Set(),
       retryQueue: [],
       answeredCount: 0,
       recentAccuracy: 1,
       familiarRun: 0,
       now: Date.now(),
-    }),
-  }
+      levelId: config.levelId,
+    })
+  return { answers: [], memories: config.memories, retryQueue: [], question, pool }
 }
 
 function streakFrom(answers: readonly AnswerRecord[]): { streak: number; best: number } {
@@ -60,6 +69,19 @@ function streakFrom(answers: readonly AnswerRecord[]): { streak: number; best: n
   return { streak, best }
 }
 
+function hintFor(q: Question): string {
+  switch (q.op) {
+    case 'add':
+      return `Start at ${q.a} and count on ${q.b}: ${q.a} + 1 = ${q.a + 1}, then keep going ${q.b} steps.`
+    case 'sub':
+      return `Start at ${q.a} and count back ${q.b} steps — or ask: ${q.b} + ? = ${q.a}.`
+    case 'mul':
+      return `${q.b} groups of ${q.a}: add ${q.a} together ${q.b} times.`
+    case 'div':
+      return `Ask: ${q.b} times what equals ${q.a}? (${q.b} × ${q.answer} = ${q.a})`
+  }
+}
+
 export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
   const [live, setLive] = useState<SessionLive>(() => initialLive(config))
   const [draft, setDraft] = useState('')
@@ -70,61 +92,68 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
 
   const startedAt = useRef(Date.now())
   const questionStartedAt = useRef(Date.now())
+  const liveRef = useRef(live)
+  liveRef.current = live
+  const feedbackRef = useRef(showFeedback)
+  feedbackRef.current = showFeedback
+  const draftRef = useRef(draft)
+  draftRef.current = draft
 
   const { answers, question } = live
   const { streak } = streakFrom(answers)
   const correctSoFar = answers.filter((a) => a.correct).length
   const answeredCorrectly = draft !== '' && Number(draft) === question.answer
   const questionNumber = answers.length + 1
-  const progressPercent = ((answers.length + (showFeedback ? 1 : 0)) / config.questionCount) * 100
-  const skipCounting = Array.from(
-    { length: question.factorB },
-    (_, i) => question.factorA * (i + 1),
-  ).join(', ')
+  const progressPercent = ((answers.length + (showFeedback ? 1 : 0)) / config.count) * 100
+  const levelTitle = config.levelId !== null ? levelSpec(config.levelId).name : 'Any-numbers drill'
+  const planet = config.levelId !== null ? levelSpec(config.levelId).planet : null
 
   function submit() {
-    if (showFeedback || draft === '') return
-    const given = Number(draft)
-    const correct = given === question.answer
+    const current = liveRef.current
+    if (feedbackRef.current || draftRef.current === '') return
+    const q = current.question
+    const given = Number(draftRef.current)
+    const correct = given === q.answer
     const now = Date.now()
     const record: AnswerRecord = {
-      question,
+      question: q,
       given,
       correct,
-      timedOut: false,
       responseMs: Math.max(100, now - questionStartedAt.current),
-      familiarityAtAsk: question.familiarity,
-      reason: question.reason,
+      familiarityAtAsk: q.familiarity,
+      reason: q.reason,
     }
-    const nextAnswers = [...answers, record]
-    const nextMemories = updateMemoryWithAnswer(live.memories, record, now)
-    const nextRetryQueue = updateRetryQueue(live.retryQueue, question, correct, nextAnswers.length)
+    const nextAnswers = [...current.answers, record]
+    const nextMemories = updateMemoryWithAnswer(current.memories, record, now)
+    const nextRetryQueue = updateRetryQueue(current.retryQueue, q, correct, nextAnswers.length)
 
     playSound(correct ? 'correct' : 'wrong')
     setMood(correct ? 'happy' : 'oops')
-    const cheer = CHEERS[(answers.length + streak) % CHEERS.length]
-    setMessage(
-      correct
-        ? cheer
-        : `Almost! ${question.factorA} × ${question.factorB} = ${question.answer}. Let’s try again soon!`,
-    )
-    if (correct && isSpeechAvailable()) speak(cheer)
+    const cheer = CHEERS[(current.answers.length + streak) % CHEERS.length]
+    const line = correct
+      ? cheer
+      : `Almost! ${formatFact(q.op, q.a, q.b)} = ${q.answer}. Let’s try again soon!`
+    setMessage(line)
+    if (correct) speak(cheer)
 
-    setLive({ ...live, answers: nextAnswers, memories: nextMemories, retryQueue: nextRetryQueue })
+    setLive({ ...current, answers: nextAnswers, memories: nextMemories, retryQueue: nextRetryQueue })
     setShowFeedback(true)
     setShowHint(false)
   }
 
-  function advance(current: SessionLive = live) {
-    if (!showFeedback) return
+  function advance() {
+    if (!feedbackRef.current) return
+    const current = liveRef.current
     const nextAnswers = current.answers
-    if (nextAnswers.length >= config.questionCount) {
+    if (nextAnswers.length >= config.count) {
       const correct = nextAnswers.filter((a) => a.correct).length
       const percent = Math.round((correct / nextAnswers.length) * 100)
       playSound('win')
+      speak(`Mission complete! ${correct} out of ${nextAnswers.length} correct.`)
       onComplete({
         mode: config.mode,
-        tables: config.tables,
+        levelId: config.levelId,
+        op: config.op,
         answers: nextAnswers,
         correct,
         total: nextAnswers.length,
@@ -141,17 +170,18 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
       .every((a) => FAMILIAR_LEVELS.includes(a.familiarityAtAsk))
       ? 2
       : 0
-    const seenKeys = new Set(nextAnswers.map((a) => factKey(a.question.factorA, a.question.factorB)))
+    const seenKeys = new Set(nextAnswers.map((a) => factKey(a.question.op, a.question.a, a.question.b)))
     const nextQuestion = selectNextQuestion({
       memories: current.memories,
-      tables: config.tables,
+      pool: current.pool,
       seenKeys,
       retryQueue: current.retryQueue,
       answeredCount: nextAnswers.length,
       recentAccuracy: recent.filter((a) => a.correct).length / recent.length,
       familiarRun,
-      lastKey: factKey(current.question.factorA, current.question.factorB),
+      lastKey: factKey(current.question.op, current.question.a, current.question.b),
       now: Date.now(),
+      levelId: config.levelId,
     })
     setLive({ ...current, question: nextQuestion })
     setDraft('')
@@ -163,13 +193,13 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
   }
 
   function pressDigit(digit: string) {
-    if (showFeedback) return
+    if (feedbackRef.current) return
     playSound('tap')
     setDraft((prev) => (prev.length < MAX_DIGITS ? prev + digit : prev))
   }
 
   function pressBackspace() {
-    if (showFeedback) return
+    if (feedbackRef.current) return
     playSound('tap')
     setDraft((prev) => prev.slice(0, -1))
   }
@@ -178,24 +208,19 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
     playSound('hint')
     const next = !showHint
     setShowHint(next)
-    if (next) {
-      setMood('thinking')
-      setMessage(`Count by ${question.factorA}s: ${skipCounting}...`)
-    } else {
-      setMood('idle')
-      setMessage(questionCue(question))
-    }
+    setMood(next ? 'thinking' : 'idle')
+    setMessage(next ? 'Here’s a little help!' : questionCue(question))
   }
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Enter') {
         event.preventDefault()
-        if (showFeedback) advance()
+        if (feedbackRef.current) advance()
         else submit()
         return
       }
-      if (showFeedback) return
+      if (feedbackRef.current) return
       if (/^[0-9]$/.test(event.key)) {
         event.preventDefault()
         pressDigit(event.key)
@@ -211,15 +236,18 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
   return (
     <div className="view session-view">
       <div className="session-top">
-        <button type="button" className="btn btn-ghost" onClick={onExit}>
+        <button type="button" className="btn btn-ghost" onClick={() => onExit(liveRef.current.answers)}>
           ← Quit
         </button>
-        <span className="eyebrow">Adaptive mission</span>
+        <span className="eyebrow">
+          {planet !== null ? `${['🍬', '🫧', '🧁', '🍮', '🌙', '🍓', '☄️', '⭐'][planet]} ` : '🎯 '}
+          {levelTitle}
+        </span>
         <div className="session-stats">
           <span className="pill">★ {correctSoFar}</span>
           {streak >= 2 && <span className="pill pill-streak">🔥 {streak} in a row</span>}
           <span className="pill pill-neutral">
-            {questionNumber} / {config.questionCount}
+            {questionNumber} / {config.count}
           </span>
         </div>
       </div>
@@ -230,7 +258,7 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
           role="progressbar"
           aria-valuenow={answers.length + (showFeedback ? 1 : 0)}
           aria-valuemin={0}
-          aria-valuemax={config.questionCount}
+          aria-valuemax={config.count}
           aria-label="Mission progress"
         >
           <div className="progress-fill" style={{ width: `${progressPercent}%` }} />
@@ -245,7 +273,7 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
           mood={mood}
           message={message}
           size="small"
-          onTapMessage={`Hint: count by ${question.factorA}s!`}
+          onTapMessage="You can do it! Keep flying! 🚀"
         />
 
         <div className="game-question-area">
@@ -258,16 +286,16 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
             </span>
             <p className="question-label">What is</p>
             <div className="question-equation">
-              <span>{question.factorA}</span>
-              <span className="op">×</span>
-              <span>{question.factorB}</span>
+              <span>{question.a}</span>
+              <span className="op">{OP_SYMBOL[question.op]}</span>
+              <span>{question.b}</span>
               <span className="equals">= ?</span>
             </div>
             {isSpeechAvailable() && (
               <button
                 type="button"
                 className="btn btn-small btn-ghost"
-                onClick={() => speak(`${question.factorA} times ${question.factorB}`)}
+                onClick={() => speak(speakSymbol(OP_SYMBOL[question.op], question.a, question.b))}
               >
                 🔊 Hear question
               </button>
@@ -324,12 +352,7 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
                 </button>
                 {showHint && (
                   <div className="hint-box">
-                    <p>
-                      Count by {question.factorA}s: <strong>{skipCounting}</strong>
-                    </p>
-                    <p className="muted">
-                      Or add {question.factorA} together {question.factorB} times.
-                    </p>
+                    <p>{hintFor(question)}</p>
                   </div>
                 )}
               </div>
@@ -345,19 +368,15 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
                     {answeredCorrectly ? 'Brilliant! 🎉 ' : 'Almost! '}
                   </strong>
                   {answeredCorrectly ? (
-                    <span>{question.factorA} × {question.factorB} = {question.answer}</span>
+                    <span>{formatFact(question.op, question.a, question.b)} = {question.answer}</span>
                   ) : (
                     <span>
-                      {question.factorA} × {question.factorB} = <strong>{question.answer}</strong> — Pip will ask this again soon
+                      {formatFact(question.op, question.a, question.b)} = <strong>{question.answer}</strong> — Pip will ask this again soon
                     </span>
                   )}
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => advance()}
-                >
-                  {answers.length >= config.questionCount ? 'See results →' : 'Next →'}
+                <button type="button" className="btn btn-primary" onClick={advance}>
+                  {answers.length >= config.count ? 'See results →' : 'Next →'}
                 </button>
               </div>
             )}

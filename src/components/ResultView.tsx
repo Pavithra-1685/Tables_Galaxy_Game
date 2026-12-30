@@ -1,39 +1,42 @@
 import { useState, type CSSProperties } from 'react'
 import { Mascot } from './Mascot'
-import { factKey } from '../lib/learningModel'
+import {
+  LEVELS_PER_PLANET,
+  PLANETS,
+  TOTAL_LEVELS,
+  formatFact,
+  levelSpec,
+} from '../lib/adventure'
 import type { SessionResult } from '../types'
 
 interface ResultViewProps {
   result: SessionResult
+  nextLevelId: number | null
+  onNextLevel: (levelId: number) => void
   onRetry: () => void
-  onLearnTable: (table: number) => void
   onHome: () => void
 }
 
 const MESSAGES = [
-  'Keep trying — every mission makes you stronger! 💪',
+  'Keep trying — every level makes you stronger! 💪',
   'Nice work! Pip is proud of you! 🌟',
-  'Great job! You really know your tables! ⭐',
+  'Great job! You unlocked the next stop! ⭐',
   'Superstar! Pip says you are a math hero! 🏆',
 ]
 
-export function ResultView({ result, onRetry, onLearnTable, onHome }: ResultViewProps) {
+export function ResultView({ result, nextLevelId, onNextLevel, onRetry, onHome }: ResultViewProps) {
   const [mistakesOnly, setMistakesOnly] = useState(false)
   const percent = Math.round((result.correct / result.total) * 100)
   const mistakes = result.answers.filter((a) => !a.correct)
   const reviewed = mistakesOnly ? mistakes : result.answers
-  const tableLabel =
-    result.tables.length === 1
-      ? `Planet ${result.tables[0]}×`
-      : `${result.tables.length} planets`
+  const level = result.levelId !== null ? levelSpec(result.levelId) : null
+  const planet = level ? PLANETS[level.planet] : null
+  const title = level
+    ? `${planet?.icon ?? '🪐'} ${level.name}`
+    : '🎯 Any-numbers training'
   const unfamiliarCount = result.answers.filter((a) =>
     ['unseen', 'unfamiliar', 'learning'].includes(a.familiarityAtAsk),
   ).length
-  const newCount = new Set(
-    result.answers
-      .filter((a) => a.reason === 'new')
-      .map((a) => factKey(a.question.factorA, a.question.factorB)),
-  ).size
 
   return (
     <div className="view result-view">
@@ -43,7 +46,7 @@ export function ResultView({ result, onRetry, onLearnTable, onHome }: ResultView
             <span key={i} className={`confetti-piece confetti-${i % 4}`} style={{ '--i': i } as CSSProperties} />
           ))}
         </div>
-        <span className="eyebrow">Mission complete</span>
+        <span className="eyebrow">{level ? 'Level complete' : 'Training complete'}</span>
         <Mascot
           mood="cheer"
           message={MESSAGES[result.stars]}
@@ -56,10 +59,20 @@ export function ResultView({ result, onRetry, onLearnTable, onHome }: ResultView
         </div>
         <h2>{percent}% correct</h2>
         <p className="result-message">{MESSAGES[result.stars]}</p>
-        <p className="muted">You answered {result.correct} out of {result.total} on {tableLabel}.</p>
+        <p className="muted">
+          {title} · You answered {result.correct} out of {result.total}
+        </p>
+        {result.stars === 0 && level && (
+          <p className="adaptive-note">Earn 1 star (2 of 6 right) to unlock the next level!</p>
+        )}
+        {result.stars >= 1 && nextLevelId !== null && nextLevelId <= TOTAL_LEVELS && (
+          <p className="adaptive-note">
+            🔓 Level {nextLevelId} is now unlocked!
+            {(nextLevelId - 1) % LEVELS_PER_PLANET === 0 && ' New planet ahead!'}
+          </p>
+        )}
         <p className="adaptive-note">
           🧠 {unfamiliarCount} of {result.total} questions focused on new or tricky facts
-          {newCount > 0 && ` · ${newCount} brand-new ${newCount === 1 ? 'fact' : 'facts'} introduced`}
         </p>
 
         <div className="result-stats">
@@ -78,18 +91,18 @@ export function ResultView({ result, onRetry, onLearnTable, onHome }: ResultView
         </div>
 
         <div className="cta-row">
-          <button type="button" className="btn btn-primary btn-large" onClick={onRetry}>
-            🔁 Play again
-          </button>
-          {result.tables.length === 1 && (
+          {result.stars >= 1 && nextLevelId !== null && nextLevelId <= TOTAL_LEVELS && (
             <button
               type="button"
-              className="btn btn-ghost"
-              onClick={() => onLearnTable(result.tables[0])}
+              className="btn btn-primary btn-large"
+              onClick={() => onNextLevel(nextLevelId)}
             >
-              📖 Visit Planet {result.tables[0]}×
+              🚀 Next level →
             </button>
           )}
+          <button type="button" className="btn btn-primary" onClick={onRetry}>
+            🔁 Play again
+          </button>
           <button type="button" className="btn btn-ghost" onClick={onHome}>
             Back to map
           </button>
@@ -117,15 +130,13 @@ export function ResultView({ result, onRetry, onLearnTable, onHome }: ResultView
           <p className="empty-note">No mistakes — amazing work! 🎉</p>
         ) : (
           <ul className="review-list">
-            {reviewed.map(({ question, given, correct, timedOut }) => (
+            {reviewed.map(({ question, given, correct }) => (
               <li key={question.id} className={`review-item ${correct ? 'is-correct' : 'is-wrong'}`}>
                 <span className="review-mark" aria-hidden="true">{correct ? '✓' : '✗'}</span>
                 <span className="review-equation">
-                  {question.factorA} × {question.factorB} = <strong>{question.answer}</strong>
+                  {formatFact(question.op, question.a, question.b)} = <strong>{question.answer}</strong>
                 </span>
-                <span className="review-given">
-                  {timedOut ? 'Time ran out' : `You answered ${given}`}
-                </span>
+                <span className="review-given">You answered {given}</span>
               </li>
             ))}
           </ul>
