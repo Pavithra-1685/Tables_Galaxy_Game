@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { Mascot } from './Mascot'
+import { factKey } from '../lib/learningModel'
 import type { SessionResult } from '../types'
 
 interface ResultViewProps {
@@ -25,6 +26,14 @@ export function ResultView({ result, onRetry, onLearnTable, onHome }: ResultView
     result.tables.length === 1
       ? `Planet ${result.tables[0]}×`
       : `${result.tables.length} planets`
+  const unfamiliarCount = result.answers.filter((a) =>
+    ['unseen', 'unfamiliar', 'learning'].includes(a.familiarityAtAsk),
+  ).length
+  const newCount = new Set(
+    result.answers
+      .filter((a) => a.reason === 'new')
+      .map((a) => factKey(a.question.factorA, a.question.factorB)),
+  ).size
 
   return (
     <div className="view result-view">
@@ -48,6 +57,10 @@ export function ResultView({ result, onRetry, onLearnTable, onHome }: ResultView
         <h2>{percent}% correct</h2>
         <p className="result-message">{MESSAGES[result.stars]}</p>
         <p className="muted">You answered {result.correct} out of {result.total} on {tableLabel}.</p>
+        <p className="adaptive-note">
+          🧠 {unfamiliarCount} of {result.total} questions focused on new or tricky facts
+          {newCount > 0 && ` · ${newCount} brand-new ${newCount === 1 ? 'fact' : 'facts'} introduced`}
+        </p>
 
         <div className="result-stats">
           <div className="stat-box">

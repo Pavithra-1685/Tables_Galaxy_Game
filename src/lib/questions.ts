@@ -65,6 +65,8 @@ export function buildQuestion(
     factorB,
     answer,
     choices: createChoices(answer, factorA, factorB, rng),
+    reason: 'reinforce',
+    familiarity: 'unseen',
   }
 }
 

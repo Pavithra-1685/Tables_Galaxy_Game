@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Mascot, type MascotMood } from './Mascot'
 import { RocketArt } from './RocketArt'
-import { generateQuestions, starsForScore } from '../lib/questions'
+import { REASON_LABELS } from '../lib/learningModel'
+import { starsForScore } from '../lib/questions'
 import { playSound } from '../lib/sound'
 import { isSpeechAvailable, speak } from '../lib/speech'
 import type { AnswerRecord, SessionConfig, SessionResult } from '../types'
@@ -16,10 +17,7 @@ interface QuizViewProps {
 }
 
 export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
-  const questions = useMemo(
-    () => generateQuestions(config.tables, config.questionCount),
-    [config.tables, config.questionCount],
-  )
+  const questions = config.questions
   const isPractice = config.mode === 'practice'
   const timed = config.timed && config.mode === 'quiz'
 
@@ -36,6 +34,7 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
 
   const answeredRef = useRef(false)
   const startedAt = useRef(Date.now())
+  const questionStartedAt = useRef(Date.now())
   const nextTimer = useRef<number | null>(null)
 
   const question = questions[index]
@@ -71,6 +70,7 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
       setRemainingMs(TIMER_MS)
       setMood('idle')
       setMessage(`Next mission: what is ${next.factorA} × ${next.factorB}?`)
+      questionStartedAt.current = Date.now()
       answeredRef.current = false
     },
     [config.mode, config.tables, index, onComplete, questions],
@@ -87,7 +87,15 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
       const best = Math.max(bestStreak, nextStreak)
       const nextAnswers: AnswerRecord[] = [
         ...answers,
-        { question: current, given, correct, timedOut },
+        {
+          question: current,
+          given,
+          correct,
+          timedOut,
+          responseMs: Math.max(100, Date.now() - questionStartedAt.current),
+          familiarityAtAsk: current.familiarity,
+          reason: current.reason,
+        },
       ]
 
       playSound(correct ? 'correct' : 'wrong')
@@ -232,6 +240,9 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
 
           <section className="card question-card" aria-live="polite">
             {feedback && answeredCorrectly && <span className="star-burst" aria-hidden="true">+1 ★</span>}
+            <span className={`reason-badge reason-${question.reason}`}>
+              {REASON_LABELS[question.reason]}
+            </span>
             <p className="question-label">What is</p>
             <div className="question-equation">
               <span>{question.factorA}</span>

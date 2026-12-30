@@ -1,9 +1,13 @@
 import { OwlArt } from './OwlArt'
 
+export type AppTab = 'play' | 'analytics'
+
 interface HeaderProps {
   stars: number
   soundOn: boolean
   onToggleSound: () => void
+  activeTab: AppTab
+  onTabChange: (tab: AppTab) => void
   onBack?: () => void
   backLabel?: string
 }
@@ -12,6 +16,8 @@ export function Header({
   stars,
   soundOn,
   onToggleSound,
+  activeTab,
+  onTabChange,
   onBack,
   backLabel = 'Map',
 }: HeaderProps) {
@@ -34,6 +40,24 @@ export function Header({
         </div>
       </div>
       <div className="header-right">
+        <nav className="tab-nav" aria-label="Main sections">
+          <button
+            type="button"
+            className={activeTab === 'play' ? 'active' : ''}
+            aria-current={activeTab === 'play' ? 'page' : undefined}
+            onClick={() => onTabChange('play')}
+          >
+            🎮 Game
+          </button>
+          <button
+            type="button"
+            className={activeTab === 'analytics' ? 'active' : ''}
+            aria-current={activeTab === 'analytics' ? 'page' : undefined}
+            onClick={() => onTabChange('analytics')}
+          >
+            📊 Analytics
+          </button>
+        </nav>
         <button
           type="button"
           className="btn btn-icon"
