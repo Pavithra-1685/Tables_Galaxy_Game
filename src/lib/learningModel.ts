@@ -20,7 +20,7 @@ const FAMILIARITY_RANK: Record<Familiarity, number> = {
   mastered: 4,
 }
 
-const FAMILIAR_LEVELS: Familiarity[] = ['familiar', 'mastered']
+export const FAMILIAR_LEVELS: Familiarity[] = ['familiar', 'mastered']
 const PRACTICE_LEVELS: Familiarity[] = ['unseen', 'unfamiliar', 'learning']
 
 function clamp(value: number, min: number, max: number): number {
@@ -152,94 +152,196 @@ function poolForTables(tables: readonly number[]): string[] {
   return allFactKeys(selected)
 }
 
+/** A fact missed recently, scheduled as a quick retry a few questions later. */
+export interface RetryItem {
+  key: string
+  factorA: number
+  factorB: number
+  /** Mission answer count at which the retry becomes eligible. */
+  dueAtAnswer: number
+}
+
 /**
- * Choose questions for a mission. Roughly 75% are new, weak, or due facts;
- * the rest are familiar facts shown for spaced reinforcement.
- * Each canonical fact appears at most once per mission.
+ * Maintain the short retry queue. A wrong answer schedules the exact fact
+ * again after `delay` more questions; a correct answer clears that retry.
  */
-export function selectAdaptiveQuestions(
+export function updateRetryQueue(
+  queue: readonly RetryItem[],
+  question: Question,
+  correct: boolean,
+  answeredCount: number,
+  delay = 3,
+): RetryItem[] {
+  const key = factKey(question.factorA, question.factorB)
+  const kept = queue.filter((item) => item.key !== key && item.dueAtAnswer >= answeredCount - 6)
+  if (correct) return kept
+  return [
+    ...kept,
+    {
+      key,
+      factorA: question.factorA,
+      factorB: question.factorB,
+      dueAtAnswer: answeredCount + delay,
+    },
+  ]
+}
+
+export interface SelectionContext {
+  memories: Record<string, FactMemory>
+  tables: readonly number[]
+  /** Canonical keys already asked during this mission. */
+  seenKeys: ReadonlySet<string>
+  retryQueue: readonly RetryItem[]
+  /** Number of answers already completed in this mission. */
+  answeredCount: number
+  /** Accuracy of the last few answers (0-1); starts at 1 for a fresh mission. */
+  recentAccuracy: number
+  /** Consecutive familiar reinforcement questions just shown. */
+  familiarRun: number
+  /** Canonical key of the immediately preceding question. */
+  lastKey?: string
+  now?: number
+}
+
+/**
+ * Online adaptive selector: chooses the *next* question from live progress
+ * after every answer. Priority:
+ *  1. Quick retries of facts just missed (after a few intervening questions)
+ *  2. Unseen / weak / due facts (share rises when recent answers are accurate)
+ *  3. Familiar facts for spaced reinforcement (max 2 in a row)
+ */
+export function selectNextQuestion(
+  ctx: SelectionContext,
+  rng: () => number = Math.random,
+): Question {
+  const now = ctx.now ?? Date.now()
+  const id = `q-${ctx.answeredCount}-${Math.random().toString(36).slice(2, 7)}`
+
+  // 1. Retry a recently missed fact in the exact order it was missed.
+  const dueRetries = ctx.retryQueue.filter(
+    (item) => item.dueAtAnswer <= ctx.answeredCount && item.key !== ctx.lastKey,
+  )
+  if (dueRetries.length > 0 && rng() < 0.9) {
+    const retry = dueRetries[Math.floor(rng() * dueRetries.length)]
+    const mem = getMemory(ctx.memories, retry.key)
+    const familiarity = classifyFamiliarity(mem, now)
+    return buildQuestion(retry.factorA, retry.factorB, id, 'retry', familiarity)
+  }
+
+  const candidates = poolForTables(ctx.tables)
+    .filter((key) => key !== ctx.lastKey)
+    .map((key) => {
+      const mem = getMemory(ctx.memories, key)
+      const familiarity = classifyFamiliarity(mem, now)
+      // Smaller products come first among unseen facts (zone of proximal development).
+      const gradual = familiarity === 'unseen' ? -(mem.a + mem.b) * 0.008 : 0
+      return {
+        key,
+        mem,
+        familiarity,
+        reason: classifyReason(mem, now),
+        priority: priorityScore(mem, now) + gradual + rng() * 0.06,
+      }
+    })
+
+  const fresh = candidates.filter((item) => !ctx.seenKeys.has(item.key))
+  const available = fresh.length > 0 ? fresh : candidates
+  const focus = available.filter((item) => !FAMILIAR_LEVELS.includes(item.familiarity))
+  const reinforce = available.filter((item) => FAMILIAR_LEVELS.includes(item.familiarity))
+
+  const focusShare =
+    ctx.recentAccuracy >= 0.8 ? 0.9 : ctx.recentAccuracy < 0.5 ? 0.65 : 0.78
+  const wantFocus = ctx.familiarRun >= 2 || rng() < focusShare
+  const group = wantFocus ? (focus.length ? focus : reinforce) : reinforce.length ? reinforce : focus
+  const top = [...group].sort((a, b) => b.priority - a.priority).slice(0, 5)
+  const chosen = top[Math.floor(rng() * top.length)] ?? candidates[0]
+
+  // Alternate factor order when only one direction has been practised.
+  const { mem } = chosen
+  const flip =
+    mem.seenOrders.forward && !mem.seenOrders.reverse
+      ? true
+      : mem.seenOrders.reverse && !mem.seenOrders.forward
+        ? false
+        : rng() < 0.35
+  const factorA = flip ? mem.b : mem.a
+  const factorB = flip ? mem.a : mem.b
+
+  return buildQuestion(factorA, factorB, id, chosen.reason, chosen.familiarity)
+}
+
+/** Short explanation Pip shows for why the next question was chosen. */
+export function questionCue(question: Question): string {
+  const { factorA, factorB, reason } = question
+  switch (reason) {
+    case 'new':
+      return `🌟 New fact: ${factorA} × ${factorB}`
+    case 'weak':
+      return `💪 Let's strengthen ${factorA} × ${factorB}`
+    case 'due':
+      return `⏰ Time to review ${factorA} × ${factorB}`
+    case 'retry':
+      return `🔁 Quick retry: ${factorA} × ${factorB}`
+    case 'reinforce':
+      return `⭐ Keep ${factorA} × ${factorB} sharp`
+  }
+}
+
+/** Run one simulated mission with the same online selector (used by forecasting). */
+export function simulateMission(
   memories: Record<string, FactMemory>,
   tables: readonly number[],
   count: number,
-  now: number = Date.now(),
-  rng: () => number = Math.random,
-): Question[] {
-  const pool = poolForTables(tables).map((key) => {
-    const mem = getMemory(memories, key)
-    return {
-      key,
-      mem,
-      familiarity: classifyFamiliarity(mem, now),
-      reason: classifyReason(mem, now),
-      priority: priorityScore(mem, now) + rng() * 0.06,
-    }
-  })
-
-  pool.sort((x, y) => y.priority - x.priority)
-
-  const focusCapacity = Math.ceil(count * 0.75)
-  const focus = pool.filter((item) => !FAMILIAR_LEVELS.includes(item.familiarity))
-  const reinforce = pool.filter((item) => FAMILIAR_LEVELS.includes(item.familiarity))
-
-  const chosen = focus.slice(0, focusCapacity)
-  for (const item of [...reinforce, ...focus.slice(focusCapacity)]) {
-    if (chosen.length >= count) break
-    if (!chosen.includes(item)) chosen.push(item)
-  }
-
-  // Cap familiar reinforcements to at most 2 in a row by interleaving.
+  now: number,
+  rng: () => number,
+): { questions: Question[]; memories: Record<string, FactMemory> } {
+  let simMemories = memories
+  let simRetryQueue: RetryItem[] = []
+  const seenKeys = new Set<string>()
+  const questions: Question[] = []
+  const recent: boolean[] = []
   let familiarRun = 0
-  for (let i = 0; i < chosen.length; i++) {
-    const isFamiliar = FAMILIAR_LEVELS.includes(chosen[i].familiarity)
-    familiarRun = isFamiliar ? familiarRun + 1 : 0
-    if (isFamiliar && familiarRun > 2) {
-      const swapIndex = chosen.findIndex(
-        (item, j) => j > i && !FAMILIAR_LEVELS.includes(item.familiarity),
-      )
-      if (swapIndex !== -1) {
-        ;[chosen[i], chosen[swapIndex]] = [chosen[swapIndex], chosen[i]]
-        familiarRun = 0
-      }
-    }
-  }
+  let lastKey: string | undefined
 
-  const questions: Question[] = chosen.slice(0, count).map((item, i) => {
-    const { mem } = item
-    // Prefer whichever factor order the child has not practised yet.
-    const flip =
-      mem.seenOrders.forward && !mem.seenOrders.reverse
-        ? true
-        : mem.seenOrders.reverse && !mem.seenOrders.forward
-          ? false
-          : rng() < 0.35
-    const factorA = flip ? mem.b : mem.a
-    const factorB = flip ? mem.a : mem.b
-    return {
-      ...buildQuestion(factorA, factorB, `q-${i}-${item.key}`, rng),
-      reason: item.reason,
-      familiarity: item.familiarity,
-    }
-  })
-
-  // If a small planet has fewer facts than requested, repeat high-priority facts
-  // in the opposite factor order so every question slot is still useful.
-  let extra = 0
-  while (questions.length < count && chosen.length > 0) {
-    const source = chosen[extra % chosen.length]
-    const flipped = questions.some(
-      (q) => q.factorA === source.mem.a && q.factorB === source.mem.b,
+  for (let i = 0; i < count; i++) {
+    const question = selectNextQuestion(
+      {
+        memories: simMemories,
+        tables,
+        seenKeys,
+        retryQueue: simRetryQueue,
+        answeredCount: i,
+        recentAccuracy: recent.length ? recent.filter(Boolean).length / recent.length : 1,
+        familiarRun,
+        lastKey,
+        now,
+      },
+      rng,
     )
-    const factorA = flipped ? source.mem.b : source.mem.a
-    const factorB = flipped ? source.mem.a : source.mem.b
-    questions.push({
-      ...buildQuestion(factorA, factorB, `q-extra-${extra}-${source.key}`, rng),
-      reason: source.reason,
-      familiarity: source.familiarity,
-    })
-    extra++
+    const key = factKey(question.factorA, question.factorB)
+    questions.push(question)
+    seenKeys.add(key)
+    lastKey = key
+    familiarRun = FAMILIAR_LEVELS.includes(question.familiarity) ? familiarRun + 1 : 0
+
+    const mem = getMemory(simMemories, key)
+    const p = mem.attempts === 0 ? 0.6 : retentionProbability(mem, now)
+    const correct = rng() < p
+    recent.push(correct)
+    const record: AnswerRecord = {
+      question,
+      given: correct ? question.answer : question.answer + 1,
+      correct,
+      timedOut: false,
+      responseMs: correct ? 3500 : 7000,
+      familiarityAtAsk: question.familiarity,
+      reason: question.reason,
+    }
+    simMemories = updateMemoryWithAnswer(simMemories, record, now)
+    simRetryQueue = updateRetryQueue(simRetryQueue, question, correct, i + 1)
   }
 
-  return questions
+  return { questions, memories: simMemories }
 }
 
 /** Update one fact's memory using a completed answer. */
@@ -666,12 +768,18 @@ export function buildForecast(
         }),
     }))
 
-  // Simulate the adaptive selector forward to preview likely mission questions.
+  // Simulate the live adaptive loop forward to preview likely mission questions.
   const rng = seededRng(now % 1_000_000)
   let simMemories = { ...memories }
   let simNow = now
   const predictedMissions = Array.from({ length: 3 }, (_, i) => {
-    const questions = selectAdaptiveQuestions(simMemories, tables, questionsPerMission, simNow, rng)
+    const { questions, memories: afterMission } = simulateMission(
+      simMemories,
+      tables,
+      questionsPerMission,
+      simNow,
+      rng,
+    )
     const expectedAccuracy = Math.round(
       (questions.reduce((sum, q) => {
         const mem = getMemory(simMemories, factKey(q.factorA, q.factorB))
@@ -691,26 +799,7 @@ export function buildForecast(
       note: REASON_LABELS[q.reason],
     }))
 
-    // Simulate likely outcomes to make mission 2 and 3 reflect adaptation.
-    for (const q of questions) {
-      const key = factKey(q.factorA, q.factorB)
-      const mem = getMemory(simMemories, key)
-      const p = mem.attempts === 0 ? 0.6 : retentionProbability(mem, simNow)
-      const correct = rng() < p
-      simMemories = updateMemoryWithAnswer(
-        simMemories,
-        {
-          question: q,
-          given: correct ? q.answer : q.answer + 1,
-          correct,
-          timedOut: false,
-          responseMs: correct ? 3500 : 7000,
-          familiarityAtAsk: q.familiarity,
-          reason: q.reason,
-        },
-        simNow,
-      )
-    }
+    simMemories = afterMission
     simNow += DAY_MS
     return { mission: i + 1, expectedAccuracy, items }
   })
@@ -722,6 +811,7 @@ export const REASON_LABELS: Record<SelectionReason | 'related', string> = {
   new: 'New fact',
   weak: 'Needs practice',
   due: 'Due review',
+  retry: 'Quick retry',
   reinforce: 'Keep sharp',
   related: 'Related fact',
 }

@@ -32,7 +32,18 @@ Open the URL shown by Vite (default: http://localhost:5173).
 | `npm run typecheck` | Run TypeScript checks only |
 | `npm test` | Run unit tests with Vitest |
 
-## Adaptive learning model (`src/lib/learningModel.ts`)
+## Home screen
+
+Simple and child-friendly: Pip the owl, one sentence, one big **Start mission**
+button, and two small links (**Browse a table** for focused planet practice and
+**For parents & teachers** for analytics). No mode cards, planet grid, or settings.
+
+During a mission there are **no multiple-choice options**: the child types the
+product using an on-screen numeric keypad (`0`–`9`, `⌫`, `✓`) or the keyboard
+(`Enter` to check and continue). Pip's speech bubble explains why each question
+was chosen (`New fact`, `Needs practice`, `Due review`, `Quick retry`, `Keep sharp`).
+
+## Live adaptive learning model (`src/lib/learningModel.ts`)
 
 The app keeps a **per-question memory** for all 77 canonical facts across tables
 2×–12×. `3 × 7` and `7 × 3` share one record (with flags for which order was
@@ -54,40 +65,45 @@ and the last 12 answers.
 
 **Forgetting curve**: retention = `2^(−days / stability)`. A correct answer
 grows stability (and ease); a wrong answer resets stability and schedules a
-retry in 2 minutes.
+quick retry.
 
-**Question selection**: roughly **75% of every mission is drawn from unseen,
-weak, or overdue facts**, ranked by priority (familiarity base + forgetting
-risk + due bonus + difficulty + unseen factor order). The remaining slots are
-familiar facts for spaced reinforcement, capped at 2 in a row. Each fact can
-appear at most once per mission, and the presentation order alternates when
-only one direction has been seen. Every question carries a visible badge
-(`New fact`, `Needs practice`, `Due review`, `Keep sharp`) explaining why Pip
-picked it.
+**Online selection (adjusts after every answer)**: `selectNextQuestion` reads
+the live memory snapshot from the mission so far, plus a short retry queue and
+recent accuracy:
 
-**Forecasting** ("Questions likely to appear next"): computes facts due now /
-retry soon, scheduled reviews over the next 7 days, the queue of unseen facts
-(smaller/neighbouring factors first), related adjacent or doubling facts around
-weak spots, and a deterministic **simulation of the next 3 missions** (assuming
-one mission per day) showing which questions are likely to appear and expected
-accuracy.
+1. **Quick retries** — a missed fact returns a few questions later in the exact
+   factor order it was missed; answering it correctly clears the retry.
+2. **Focus facts** (~75–90% of slots, rising when recent answers are accurate) —
+   unseen, weak, and overdue facts ranked by priority (familiarity base +
+   forgetting risk + due bonus + difficulty + smaller products first for unseen
+   facts), with fresh facts preferred over ones already asked in this mission.
+3. **Reinforcement** — familiar facts for retention, capped at 2 in a row.
+
+Factor order alternates when only one direction has been seen. Across missions,
+the completed answers update persistent `LearningState`, so the next mission
+starts from the child's full progress history.
+
+**Forecasting** (`src/components/AnalyticsView.tsx`): computes facts due now /
+retry soon, scheduled reviews over the next 7 days, the queue of unseen facts,
+related adjacent or doubling facts around weak spots, and a **simulation of the
+next 3 missions** using the same online selector (`simulateMission`), showing
+likely questions and expected accuracy.
 
 ## Game features
 
 - **Pip the astronaut owl** — custom animated SVG mascot in the palette: floats,
   blinks, waves, cheers on correct answers, wobbles on mistakes, thinks on hints,
   and speaks when tapped.
-- **Interactive star map** — animated planets 2×–12× with earned stars and a
-  mastered crown.
-- **Explore** — skip-count with Pip and tap facts to hear them.
-- **Play / Quiz** — instant feedback, hints, `+1 ★` bursts, optional 20s timer,
-  star rating, confetti, gentle Web Audio chimes, and a mission log.
+- **Interactive star map & planet guide** — skip-count with Pip and tap facts to
+  hear them in **Browse a table**.
+- **Mission flow** — instant feedback, hints, `+1 ★` bursts, star rating,
+  confetti, gentle Web Audio chimes, and a mission log with mistake review.
 - **Analytics tab** — for parents/teachers: KPI cards, accuracy trend chart
   (overall vs unfamiliar vs familiar), share of unfamiliar questions per
   mission, familiarity distribution, forecast panels, filterable per-question
-  mastery table, and mission history.
-- **Accessibility** — keyboard shortcuts (`1`–`4` to answer, `Enter` for next),
-  `aria-pressed` / `aria-live` states, reduced-motion support.
+  mastery table, mission history, and Reset progress.
+- **Accessibility** — keyboard input (`0`–`9`, `Backspace`, `Enter`),
+  `aria-live` / `aria-pressed` states, reduced-motion support.
 
 ## Project structure
 
@@ -102,23 +118,22 @@ src/
     RocketArt.tsx            Rocket for the mission trail
     TablePicker.tsx          Animated planet selector
     LearnView.tsx            Planet guide, skip counting, read aloud
-    QuizView.tsx             Play and quiz mission flow
+    QuizView.tsx             Live adaptive mission + numeric keypad
     ResultView.tsx           Score, stars, confetti, adaptive impact note
     AnalyticsView.tsx        Parent/teacher metrics, trend, forecast, tables
     TrendChart.tsx           SVG accuracy trend chart
   hooks/
     useLearning.ts           State wrapper around localStorage
   lib/
-    learningModel.ts         Memory, adaptive selection, analytics, forecast
+    learningModel.ts         Memory, online selection, analytics, forecast
     store.ts                 Persistence for learning state (v2)
-    questions.ts             Question and answer-choice generation
-    progress.ts              Legacy progress helpers
-    sound.ts / speech.ts     Audio chimes and speech synthesis
+    questions.ts             Question building and star rating
+    progress.ts / sound.ts / speech.ts
   lib/*.test.ts              Unit tests
 ```
 
 Data is saved under `tables-galaxy-learning-v2` in `localStorage`. Use
-**Reset progress** on the map to clear memories, stars, and analytics.
+**Reset progress** in the Analytics tab to clear memories, stars, and analytics.
 
 ## Next steps (ideas for later)
 

@@ -13,6 +13,7 @@ import type { Familiarity, LearningState } from '../types'
 interface AnalyticsViewProps {
   state: LearningState
   selectedTables: number[]
+  onReset: () => void
 }
 
 const DISTRIBUTION_COLORS: Record<Familiarity, string> = {
@@ -37,7 +38,7 @@ function formatDue(dueAt: number, now: number): string {
   return `In ${days}d`
 }
 
-export function AnalyticsView({ state, selectedTables }: AnalyticsViewProps) {
+export function AnalyticsView({ state, selectedTables, onReset }: AnalyticsViewProps) {
   const now = Date.now()
   const analytics = useMemo(() => buildAnalytics(state, now), [state])
   const forecast = useMemo(
@@ -188,7 +189,9 @@ export function AnalyticsView({ state, selectedTables }: AnalyticsViewProps) {
             <span className="eyebrow">Looking ahead</span>
             <h3 id="forecast-title">Questions likely to appear next</h3>
             <p className="muted">
-              For planets {selectedTables.join(', ')}, based on current memory and a
+              {selectedTables.length === TABLES.length
+                ? 'Across all tables (2×–12×)'
+                : `For planets ${selectedTables.join(', ')}`}, based on current memory and a
               simulation of the next 3 missions (assuming one mission per day).
             </p>
           </div>
@@ -290,11 +293,13 @@ export function AnalyticsView({ state, selectedTables }: AnalyticsViewProps) {
             ))}
           </div>
           <div className="model-note">
-            <strong>Selection model:</strong> about 75% of each mission is drawn from
-            unseen, weak, or overdue facts (highest priority first), with the rest
-            familiar facts for retention. Retention decays with the forgetting curve;
-            wrong answers reset stability and schedule a retry in 2 minutes. Answer
-            order alternates when only one direction (3 × 7 vs 7 × 3) has been seen.
+            <strong>Live selection model:</strong> after every answer, Pip updates that
+            fact’s memory and picks the next question from the refreshed progress.
+            Missed facts enter a short retry queue and return a few questions later
+            in the exact order they were missed. Otherwise ~75–90% of slots draw from
+            unseen, weak, or overdue facts (priority-ranked), with the rest familiar
+            facts for retention (max 2 in a row). Retention decays with the forgetting
+            curve; answer order alternates when only one direction has been seen.
           </div>
         </div>
       </section>
@@ -415,6 +420,14 @@ export function AnalyticsView({ state, selectedTables }: AnalyticsViewProps) {
             </table>
           </div>
         </section>
+      )}
+
+      {state.sessions.length > 0 && (
+        <div className="analytics-footer">
+          <button type="button" className="btn btn-small btn-ghost" onClick={onReset}>
+            Reset progress
+          </button>
+        </div>
       )}
     </div>
   )

@@ -4,14 +4,13 @@ export type TableNumber = (typeof TABLES)[number]
 export type Mode = 'learn' | 'practice' | 'quiz'
 export type SessionMode = Exclude<Mode, 'learn'>
 export type Familiarity = 'unseen' | 'unfamiliar' | 'learning' | 'familiar' | 'mastered'
-export type SelectionReason = 'new' | 'weak' | 'due' | 'reinforce'
+export type SelectionReason = 'new' | 'weak' | 'due' | 'reinforce' | 'retry'
 
 export interface Question {
   id: string
   factorA: number
   factorB: number
   answer: number
-  choices: number[]
   /** Why the adaptive model selected this question. */
   reason: SelectionReason
   /** Familiarity level at the moment the question was generated. */
@@ -103,6 +102,7 @@ export interface LearningState {
 export interface SessionConfig {
   mode: SessionMode
   tables: number[]
-  questions: Question[]
-  timed: boolean
+  /** Snapshot of progress at mission start; selection refreshes after every answer. */
+  memories: Record<string, FactMemory>
+  questionCount: number
 }

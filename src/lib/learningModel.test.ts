@@ -7,15 +7,18 @@ import {
   classifyFamiliarity,
   classifyReason,
   createFactMemory,
+  emptyLearningState,
   factKey,
-  relatedFacts,
   recordSession,
+  relatedFacts,
   retentionProbability,
-  selectAdaptiveQuestions,
+  selectNextQuestion,
+  simulateMission,
   updateMemoryWithAnswer,
+  updateRetryQueue,
 } from './learningModel'
 import { emptyProgress } from './progress'
-import { emptyLearningState } from './learningModel'
+import { buildQuestion } from './questions'
 import type { AnswerRecord, FactMemory, Question, SessionResult } from '../types'
 
 const NOW = 1_800_000_000_000
@@ -30,15 +33,7 @@ function seededRng(seed: number): () => number {
 }
 
 function makeQuestion(a: number, b: number): Question {
-  return {
-    id: `q-${a}-${b}`,
-    factorA: a,
-    factorB: b,
-    answer: a * b,
-    choices: [a * b, a * b + 1, a * b + 2, a * b + 3],
-    reason: 'new',
-    familiarity: 'unseen',
-  }
+  return buildQuestion(a, b, `q-${a}-${b}`, 'new', 'unseen')
 }
 
 function makeAnswer(a: number, b: number, correct: boolean, responseMs = 3000): AnswerRecord {
@@ -100,34 +95,80 @@ describe('canonical fact memory', () => {
   })
 })
 
-describe('adaptive question selection', () => {
+describe('online adaptive selection', () => {
+  const baseCtx = (overrides: Partial<Parameters<typeof selectNextQuestion>[0]> = {}) => ({
+    memories: {},
+    tables: [2],
+    seenKeys: new Set<string>(),
+    retryQueue: [],
+    answeredCount: 0,
+    recentAccuracy: 1,
+    familiarRun: 0,
+    now: NOW,
+    ...overrides,
+  })
+
   it('prioritises unseen and weak facts over mastered ones', () => {
     const memories: Record<string, FactMemory> = {}
-    // Make 2x2..2x5 mastered, leave 2x6..2x12 unseen.
     for (const b of [2, 3, 4, 5]) {
       memories[`2x${b}`] = memoryAfter(`2x${b}`, Array(6).fill(true))
     }
-    const questions = selectAdaptiveQuestions(memories, [2], 10, NOW, seededRng(5))
-    expect(questions).toHaveLength(10)
-    const focus = questions.filter((q) => q.reason !== 'reinforce')
-    expect(focus.length).toBeGreaterThanOrEqual(8)
-    const masteredShown = questions.filter((q) => q.factorA === 2 && q.factorB <= 5)
-    expect(masteredShown.length).toBeLessThanOrEqual(3)
+    const rng = seededRng(5)
+    const seenKeys = new Set<string>()
+    const questions: Question[] = []
+    for (let i = 0; i < 10; i++) {
+      const q = selectNextQuestion(baseCtx({ memories, seenKeys, answeredCount: i }), rng)
+      questions.push(q)
+      seenKeys.add(factKey(q.factorA, q.factorB))
+    }
+    expect(questions.filter((q) => q.reason !== 'reinforce').length).toBeGreaterThanOrEqual(8)
+    expect(questions.filter((q) => q.factorA === 2 && q.factorB <= 5).length).toBeLessThanOrEqual(3)
   })
 
-  it('never repeats a canonical fact within a mission', () => {
-    const questions = selectAdaptiveQuestions({}, [2, 3], 15, NOW, seededRng(9))
-    const keys = questions.map((q) => factKey(q.factorA, q.factorB))
-    expect(new Set(keys).size).toBe(keys.length)
-    for (const q of questions) {
-      expect(q.choices).toContain(q.answer)
-      expect(q.reason).toBe('new')
+  it('only picks facts belonging to the selected tables and avoids immediate repeats', () => {
+    const rng = seededRng(3)
+    const seenKeys = new Set<string>()
+    let lastKey: string | undefined
+    for (let i = 0; i < 12; i++) {
+      const q = selectNextQuestion(baseCtx({ tables: [5], seenKeys, answeredCount: i, lastKey }), rng)
+      expect(q.factorA === 5 || q.factorB === 5).toBe(true)
+      const key = factKey(q.factorA, q.factorB)
+      expect(key).not.toBe(lastKey)
+      if (i > 0) expect(seenKeys.has(key)).toBe(false)
+      seenKeys.add(key)
+      lastKey = key
     }
   })
 
-  it('only picks facts belonging to the selected tables', () => {
-    const questions = selectAdaptiveQuestions({}, [5], 10, NOW, seededRng(3))
-    expect(questions.every((q) => q.factorA === 5 || q.factorB === 5)).toBe(true)
+  it('queues a missed fact and re-asks it after a few questions', () => {
+    const missed = buildQuestion(6, 2, 'q-miss', 'new', 'unseen')
+    let queue = updateRetryQueue([], missed, false, 1)
+    expect(queue).toHaveLength(1)
+    expect(queue[0]).toMatchObject({ key: '2x6', factorA: 6, factorB: 2, dueAtAnswer: 4 })
+
+    // Not due yet: selection picks a different fact.
+    const early = selectNextQuestion(baseCtx({ retryQueue: queue, answeredCount: 2 }), seededRng(7))
+    expect(factKey(early.factorA, early.factorB)).not.toBe('2x6')
+
+    const retry = selectNextQuestion(baseCtx({ retryQueue: queue, answeredCount: 4 }), seededRng(7))
+    expect(retry.reason).toBe('retry')
+    expect([retry.factorA, retry.factorB]).toEqual([6, 2])
+
+    // Answering it correctly clears the retry.
+    queue = updateRetryQueue(queue, retry, true, 5)
+    expect(queue).toHaveLength(0)
+  })
+
+  it('adapts simulated mission questions using outcomes from earlier in the mission', () => {
+    const memories: Record<string, FactMemory> = {
+      '2x6': memoryAfter('2x6', [false, false]),
+    }
+    const rng = seededRng(11)
+    const first = simulateMission(memories, [2], 8, NOW, rng)
+    expect(first.questions).toHaveLength(8)
+    const missed = first.questions.find((q) => q.reason === 'retry')
+    expect(missed).toBeDefined()
+    expect(first.memories['2x6'].attempts).toBeGreaterThanOrEqual(2)
   })
 })
 

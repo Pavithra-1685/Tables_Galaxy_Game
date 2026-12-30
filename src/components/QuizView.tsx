@@ -1,14 +1,30 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Mascot, type MascotMood } from './Mascot'
 import { RocketArt } from './RocketArt'
-import { REASON_LABELS } from '../lib/learningModel'
+import {
+  FAMILIAR_LEVELS,
+  REASON_LABELS,
+  factKey,
+  questionCue,
+  selectNextQuestion,
+  updateMemoryWithAnswer,
+  updateRetryQueue,
+  type RetryItem,
+} from '../lib/learningModel'
 import { starsForScore } from '../lib/questions'
 import { playSound } from '../lib/sound'
 import { isSpeechAvailable, speak } from '../lib/speech'
-import type { AnswerRecord, SessionConfig, SessionResult } from '../types'
+import type { AnswerRecord, FactMemory, Question, SessionConfig, SessionResult } from '../types'
 
-const TIMER_MS = 20_000
 const CHEERS = ['Brilliant! 🎉', 'Spot on! ⭐', 'Super multiplying! 🚀', 'You got it! ✨']
+const MAX_DIGITS = 3
+
+interface SessionLive {
+  answers: AnswerRecord[]
+  memories: Record<string, FactMemory>
+  retryQueue: RetryItem[]
+  question: Question
+}
 
 interface QuizViewProps {
   config: SessionConfig
@@ -16,161 +32,147 @@ interface QuizViewProps {
   onExit: () => void
 }
 
-export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
-  const questions = config.questions
-  const isPractice = config.mode === 'practice'
-  const timed = config.timed && config.mode === 'quiz'
+function initialLive(config: SessionConfig): SessionLive {
+  return {
+    answers: [],
+    memories: config.memories,
+    retryQueue: [],
+    question: selectNextQuestion({
+      memories: config.memories,
+      tables: config.tables,
+      seenKeys: new Set(),
+      retryQueue: [],
+      answeredCount: 0,
+      recentAccuracy: 1,
+      familiarRun: 0,
+      now: Date.now(),
+    }),
+  }
+}
 
-  const [index, setIndex] = useState(0)
-  const [answers, setAnswers] = useState<AnswerRecord[]>([])
-  const [selected, setSelected] = useState<number | null>(null)
+function streakFrom(answers: readonly AnswerRecord[]): { streak: number; best: number } {
+  let streak = 0
+  let best = 0
+  for (const answer of answers) {
+    streak = answer.correct ? streak + 1 : 0
+    best = Math.max(best, streak)
+  }
+  return { streak, best }
+}
+
+export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
+  const [live, setLive] = useState<SessionLive>(() => initialLive(config))
+  const [draft, setDraft] = useState('')
   const [showFeedback, setShowFeedback] = useState(false)
   const [showHint, setShowHint] = useState(false)
-  const [streak, setStreak] = useState(0)
-  const [bestStreak, setBestStreak] = useState(0)
-  const [remainingMs, setRemainingMs] = useState(TIMER_MS)
   const [mood, setMood] = useState<MascotMood>('idle')
-  const [message, setMessage] = useState(`What is ${questions[0].factorA} × ${questions[0].factorB}?`)
+  const [message, setMessage] = useState(() => questionCue(initialLive(config).question))
 
-  const answeredRef = useRef(false)
   const startedAt = useRef(Date.now())
   const questionStartedAt = useRef(Date.now())
-  const nextTimer = useRef<number | null>(null)
 
-  const question = questions[index]
-  const answered = answeredRef.current
+  const { answers, question } = live
+  const { streak } = streakFrom(answers)
   const correctSoFar = answers.filter((a) => a.correct).length
-  const feedback = isPractice && showFeedback
-  const answeredCorrectly = selected === question.answer
-
-  const advance = useCallback(
-    (nextAnswers: AnswerRecord[], best: number) => {
-      if (index + 1 >= questions.length) {
-        const correct = nextAnswers.filter((a) => a.correct).length
-        const percent = Math.round((correct / nextAnswers.length) * 100)
-        playSound('win')
-        onComplete({
-          mode: config.mode,
-          tables: config.tables,
-          answers: nextAnswers,
-          correct,
-          total: nextAnswers.length,
-          bestStreak: best,
-          stars: starsForScore(percent),
-          elapsedSeconds: Math.max(1, Math.round((Date.now() - startedAt.current) / 1000)),
-        })
-        return
-      }
-
-      const next = questions[index + 1]
-      setIndex((i) => i + 1)
-      setSelected(null)
-      setShowFeedback(false)
-      setShowHint(false)
-      setRemainingMs(TIMER_MS)
-      setMood('idle')
-      setMessage(`Next mission: what is ${next.factorA} × ${next.factorB}?`)
-      questionStartedAt.current = Date.now()
-      answeredRef.current = false
-    },
-    [config.mode, config.tables, index, onComplete, questions],
-  )
-
-  const submit = useCallback(
-    (given: number | null, timedOut = false) => {
-      if (answeredRef.current) return
-      answeredRef.current = true
-
-      const current = questions[index]
-      const correct = given === current.answer
-      const nextStreak = correct ? streak + 1 : 0
-      const best = Math.max(bestStreak, nextStreak)
-      const nextAnswers: AnswerRecord[] = [
-        ...answers,
-        {
-          question: current,
-          given,
-          correct,
-          timedOut,
-          responseMs: Math.max(100, Date.now() - questionStartedAt.current),
-          familiarityAtAsk: current.familiarity,
-          reason: current.reason,
-        },
-      ]
-
-      playSound(correct ? 'correct' : 'wrong')
-      setMood(correct ? 'happy' : 'oops')
-      setMessage(
-        correct
-          ? CHEERS[(index + streak) % CHEERS.length]
-          : timedOut
-            ? `Time ran out! ${current.factorA} × ${current.factorB} = ${current.answer}.`
-            : `Almost! ${current.factorA} × ${current.factorB} = ${current.answer}. You’ve got this!`,
-      )
-      if (correct && isSpeechAvailable()) speak(CHEERS[(index + streak) % CHEERS.length])
-
-      setSelected(given)
-      setShowFeedback(true)
-      setStreak(nextStreak)
-      setBestStreak(best)
-      setAnswers(nextAnswers)
-
-      if (!isPractice) {
-        nextTimer.current = window.setTimeout(() => advance(nextAnswers, best), 850)
-      }
-    },
-    [answers, advance, bestStreak, index, isPractice, questions, streak],
-  )
-
-  useEffect(() => {
-    if (!timed || showFeedback) return
-    const id = window.setInterval(() => {
-      setRemainingMs((ms) => Math.max(0, ms - 100))
-    }, 100)
-    return () => window.clearInterval(id)
-  }, [timed, showFeedback, index])
-
-  useEffect(() => {
-    if (timed && remainingMs < 5000 && remainingMs > 0 && !answeredRef.current) {
-      setMood('thinking')
-      setMessage('Hurry, Pip! Pick an answer!')
-    }
-  }, [timed, remainingMs])
-
-  useEffect(() => {
-    if (timed && remainingMs === 0 && !answeredRef.current) {
-      submit(null, true)
-    }
-  }, [timed, remainingMs, submit])
-
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (feedback && (event.key === 'Enter' || event.key === ' ')) {
-        event.preventDefault()
-        advance(answers, bestStreak)
-        return
-      }
-      const digit = Number(event.key)
-      if (digit >= 1 && digit <= 4 && !answeredRef.current) {
-        const choice = question.choices[digit - 1]
-        if (choice !== undefined) submit(choice)
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [advance, answers, bestStreak, feedback, question, submit])
-
-  useEffect(() => {
-    return () => {
-      if (nextTimer.current !== null) window.clearTimeout(nextTimer.current)
-    }
-  }, [])
-
-  const progressPercent = ((index + (showFeedback ? 1 : 0)) / questions.length) * 100
+  const answeredCorrectly = draft !== '' && Number(draft) === question.answer
+  const questionNumber = answers.length + 1
+  const progressPercent = ((answers.length + (showFeedback ? 1 : 0)) / config.questionCount) * 100
   const skipCounting = Array.from(
     { length: question.factorB },
     (_, i) => question.factorA * (i + 1),
   ).join(', ')
+
+  function submit() {
+    if (showFeedback || draft === '') return
+    const given = Number(draft)
+    const correct = given === question.answer
+    const now = Date.now()
+    const record: AnswerRecord = {
+      question,
+      given,
+      correct,
+      timedOut: false,
+      responseMs: Math.max(100, now - questionStartedAt.current),
+      familiarityAtAsk: question.familiarity,
+      reason: question.reason,
+    }
+    const nextAnswers = [...answers, record]
+    const nextMemories = updateMemoryWithAnswer(live.memories, record, now)
+    const nextRetryQueue = updateRetryQueue(live.retryQueue, question, correct, nextAnswers.length)
+
+    playSound(correct ? 'correct' : 'wrong')
+    setMood(correct ? 'happy' : 'oops')
+    const cheer = CHEERS[(answers.length + streak) % CHEERS.length]
+    setMessage(
+      correct
+        ? cheer
+        : `Almost! ${question.factorA} × ${question.factorB} = ${question.answer}. Let’s try again soon!`,
+    )
+    if (correct && isSpeechAvailable()) speak(cheer)
+
+    setLive({ ...live, answers: nextAnswers, memories: nextMemories, retryQueue: nextRetryQueue })
+    setShowFeedback(true)
+    setShowHint(false)
+  }
+
+  function advance(current: SessionLive = live) {
+    if (!showFeedback) return
+    const nextAnswers = current.answers
+    if (nextAnswers.length >= config.questionCount) {
+      const correct = nextAnswers.filter((a) => a.correct).length
+      const percent = Math.round((correct / nextAnswers.length) * 100)
+      playSound('win')
+      onComplete({
+        mode: config.mode,
+        tables: config.tables,
+        answers: nextAnswers,
+        correct,
+        total: nextAnswers.length,
+        bestStreak: streakFrom(nextAnswers).best,
+        stars: starsForScore(percent),
+        elapsedSeconds: Math.max(1, Math.round((Date.now() - startedAt.current) / 1000)),
+      })
+      return
+    }
+
+    const recent = nextAnswers.slice(-4)
+    const familiarRun = nextAnswers
+      .slice(-2)
+      .every((a) => FAMILIAR_LEVELS.includes(a.familiarityAtAsk))
+      ? 2
+      : 0
+    const seenKeys = new Set(nextAnswers.map((a) => factKey(a.question.factorA, a.question.factorB)))
+    const nextQuestion = selectNextQuestion({
+      memories: current.memories,
+      tables: config.tables,
+      seenKeys,
+      retryQueue: current.retryQueue,
+      answeredCount: nextAnswers.length,
+      recentAccuracy: recent.filter((a) => a.correct).length / recent.length,
+      familiarRun,
+      lastKey: factKey(current.question.factorA, current.question.factorB),
+      now: Date.now(),
+    })
+    setLive({ ...current, question: nextQuestion })
+    setDraft('')
+    setShowFeedback(false)
+    setShowHint(false)
+    setMood('idle')
+    setMessage(questionCue(nextQuestion))
+    questionStartedAt.current = Date.now()
+  }
+
+  function pressDigit(digit: string) {
+    if (showFeedback) return
+    playSound('tap')
+    setDraft((prev) => (prev.length < MAX_DIGITS ? prev + digit : prev))
+  }
+
+  function pressBackspace() {
+    if (showFeedback) return
+    playSound('tap')
+    setDraft((prev) => prev.slice(0, -1))
+  }
 
   function toggleHint() {
     playSound('hint')
@@ -181,9 +183,30 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
       setMessage(`Count by ${question.factorA}s: ${skipCounting}...`)
     } else {
       setMood('idle')
-      setMessage(`What is ${question.factorA} × ${question.factorB}?`)
+      setMessage(questionCue(question))
     }
   }
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Enter') {
+        event.preventDefault()
+        if (showFeedback) advance()
+        else submit()
+        return
+      }
+      if (showFeedback) return
+      if (/^[0-9]$/.test(event.key)) {
+        event.preventDefault()
+        pressDigit(event.key)
+      } else if (event.key === 'Backspace') {
+        event.preventDefault()
+        pressBackspace()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  })
 
   return (
     <div className="view session-view">
@@ -191,12 +214,12 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
         <button type="button" className="btn btn-ghost" onClick={onExit}>
           ← Quit
         </button>
-        <span className="eyebrow">{isPractice ? 'Practice mission' : 'Quiz mission'}</span>
+        <span className="eyebrow">Adaptive mission</span>
         <div className="session-stats">
           <span className="pill">★ {correctSoFar}</span>
           {streak >= 2 && <span className="pill pill-streak">🔥 {streak} in a row</span>}
           <span className="pill pill-neutral">
-            {index + 1} / {questions.length}
+            {questionNumber} / {config.questionCount}
           </span>
         </div>
       </div>
@@ -205,9 +228,9 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
         <div
           className="progress-track"
           role="progressbar"
-          aria-valuenow={index + (showFeedback ? 1 : 0)}
+          aria-valuenow={answers.length + (showFeedback ? 1 : 0)}
           aria-valuemin={0}
-          aria-valuemax={questions.length}
+          aria-valuemax={config.questionCount}
           aria-label="Mission progress"
         >
           <div className="progress-fill" style={{ width: `${progressPercent}%` }} />
@@ -226,20 +249,10 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
         />
 
         <div className="game-question-area">
-          {timed && (
-            <div className="timer-row">
-              <span>⏱️ {Math.ceil(remainingMs / 1000)}s left</span>
-              <div className="timer-track">
-                <div
-                  className={`timer-fill ${remainingMs < 5000 ? 'timer-low' : ''}`}
-                  style={{ width: `${(remainingMs / TIMER_MS) * 100}%` }}
-                />
-              </div>
-            </div>
-          )}
-
           <section className="card question-card" aria-live="polite">
-            {feedback && answeredCorrectly && <span className="star-burst" aria-hidden="true">+1 ★</span>}
+            {showFeedback && answeredCorrectly && (
+              <span className="star-burst" aria-hidden="true">+1 ★</span>
+            )}
             <span className={`reason-badge reason-${question.reason}`}>
               {REASON_LABELS[question.reason]}
             </span>
@@ -260,31 +273,51 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
               </button>
             )}
 
-            <div className="choices-grid" role="group" aria-label="Answer choices">
-              {question.choices.map((choice, i) => {
-                let choiceClass = ''
-                if (feedback) {
-                  if (choice === question.answer) choiceClass = 'choice-correct'
-                  else if (choice === selected) choiceClass = 'choice-wrong'
-                } else if (showFeedback && choice === selected) {
-                  choiceClass = 'choice-selected'
-                }
-                return (
-                  <button
-                    key={choice}
-                    type="button"
-                    disabled={answered}
-                    className={`choice-btn ${choiceClass}`}
-                    onClick={() => submit(choice)}
-                  >
-                    <span className="choice-key">{i + 1}</span>
-                    <span className="choice-value">{choice}</span>
-                  </button>
-                )
-              })}
+            <div className={`answer-display ${showFeedback ? (answeredCorrectly ? 'answer-correct' : 'answer-wrong') : ''}`}>
+              <span className="answer-value">{draft || '?'}</span>
+              {!showFeedback && <span className="answer-caret" aria-hidden="true">_</span>}
             </div>
 
-            {isPractice && !showFeedback && (
+            <div className="keypad" role="group" aria-label="Number pad">
+              {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
+                <button
+                  key={digit}
+                  type="button"
+                  className="key-btn"
+                  disabled={showFeedback}
+                  onClick={() => pressDigit(digit)}
+                >
+                  {digit}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="key-btn key-minor"
+                disabled={showFeedback || draft === ''}
+                onClick={pressBackspace}
+                aria-label="Erase last digit"
+              >
+                ⌫
+              </button>
+              <button
+                type="button"
+                className="key-btn"
+                disabled={showFeedback}
+                onClick={() => pressDigit('0')}
+              >
+                0
+              </button>
+              <button
+                type="button"
+                className="key-btn key-check"
+                disabled={showFeedback || draft === ''}
+                onClick={submit}
+              >
+                ✓
+              </button>
+            </div>
+
+            {!showFeedback && (
               <div className="hint-area">
                 <button type="button" className="btn btn-small btn-ghost" onClick={toggleHint}>
                   {showHint ? 'Hide hint' : '💡 Ask Pip for a hint'}
@@ -302,45 +335,37 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
               </div>
             )}
 
-            {feedback && (
+            {showFeedback && (
               <div
                 className={`feedback-banner ${answeredCorrectly ? 'feedback-good' : 'feedback-try'}`}
                 role="status"
               >
                 <div>
                   <strong>
-                    {answeredCorrectly
-                      ? 'Brilliant! 🎉 '
-                      : selected === null
-                        ? 'Time is up! '
-                        : 'Almost! '}
+                    {answeredCorrectly ? 'Brilliant! 🎉 ' : 'Almost! '}
                   </strong>
-                  {!answeredCorrectly && (
+                  {answeredCorrectly ? (
+                    <span>{question.factorA} × {question.factorB} = {question.answer}</span>
+                  ) : (
                     <span>
-                      {question.factorA} × {question.factorB} = <strong>{question.answer}</strong>
+                      {question.factorA} × {question.factorB} = <strong>{question.answer}</strong> — Pip will ask this again soon
                     </span>
                   )}
                 </div>
                 <button
                   type="button"
                   className="btn btn-primary"
-                  onClick={() => advance(answers, bestStreak)}
+                  onClick={() => advance()}
                 >
-                  {index + 1 === questions.length ? 'See results →' : 'Next →'}
+                  {answers.length >= config.questionCount ? 'See results →' : 'Next →'}
                 </button>
               </div>
-            )}
-
-            {!isPractice && showFeedback && (
-              <p className="quiz-lock" role="status">
-                Answer locked in! ✓
-              </p>
             )}
           </section>
         </div>
       </div>
 
-      <p className="keyboard-tip">Tip: press keys 1–4 to pick an answer{isPractice ? ', Enter for next' : ''}.</p>
+      <p className="keyboard-tip">Tip: type the answer on your keyboard, press Enter to check and continue.</p>
     </div>
   )
 }
