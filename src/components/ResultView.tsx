@@ -7,6 +7,7 @@ import {
   formatFact,
   levelSpec,
 } from '../lib/adventure'
+import { planetTheme } from '../lib/planetThemes'
 import type { SessionResult } from '../types'
 
 interface ResultViewProps {
@@ -31,8 +32,9 @@ export function ResultView({ result, nextLevelId, onNextLevel, onRetry, onHome }
   const reviewed = mistakesOnly ? mistakes : result.answers
   const level = result.levelId !== null ? levelSpec(result.levelId) : null
   const planet = level ? PLANETS[level.planet] : null
+  const theme = level ? planetTheme(level.planet) : null
   const title = level
-    ? `${planet?.icon ?? ''} ${level.name}`
+    ? `${theme?.name ?? planet?.name ?? ''} · ${level.name}`
     : 'Any-numbers training'
   const unfamiliarCount = result.answers.filter((a) =>
     ['unseen', 'unfamiliar', 'learning'].includes(a.familiarityAtAsk),
@@ -46,7 +48,10 @@ export function ResultView({ result, nextLevelId, onNextLevel, onRetry, onHome }
             <span key={i} className={`confetti-piece confetti-${i % 4}`} style={{ '--i': i } as CSSProperties} />
           ))}
         </div>
-        <span className="eyebrow">{level ? 'Level complete' : 'Training complete'}</span>
+        <div className="result-badge-row">
+          <span className="eyebrow">{level ? 'Level complete' : 'Training complete'}</span>
+          {level && <span className="result-level-badge">★ Level {result.levelId} cleared</span>}
+        </div>
         <Mascot
           mood="cheer"
           message={MESSAGES[result.stars]}
@@ -54,8 +59,11 @@ export function ResultView({ result, nextLevelId, onNextLevel, onRetry, onHome }
           onTapMessage="High five! You did it!"
         />
         <div className="result-stars" aria-label={`${result.stars} out of 3 stars`}>
-          {'★'.repeat(result.stars)}
-          {'☆'.repeat(3 - result.stars)}
+          {[0, 1, 2].map((i) => (
+            <span key={i} className={`result-star ${i < result.stars ? 'is-earned' : ''}`} style={{ '--star-i': i } as CSSProperties}>
+              {i < result.stars ? '★' : '☆'}
+            </span>
+          ))}
         </div>
         <h2>{percent}% correct</h2>
         <p className="result-message">{MESSAGES[result.stars]}</p>

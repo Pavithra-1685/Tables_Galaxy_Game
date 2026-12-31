@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Mascot, type MascotMood } from './Mascot'
+import { PlanetArt } from './PlanetArt'
 import { RocketArt } from './RocketArt'
+import { planetTheme } from '../lib/planetThemes'
 import {
   FAMILIAR_LEVELS,
   OP_SYMBOL,
@@ -108,6 +110,8 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
   const progressPercent = ((answers.length + (showFeedback ? 1 : 0)) / config.count) * 100
   const levelTitle = config.levelId !== null ? levelSpec(config.levelId).name : 'Any-numbers drill'
   const planet = config.levelId !== null ? levelSpec(config.levelId).planet : null
+  const theme = planet !== null ? planetTheme(planet) : null
+  const remaining = Math.max(0, config.count - answers.length - (showFeedback ? 1 : 0))
 
   function submit() {
     const current = liveRef.current
@@ -235,25 +239,32 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
   })
 
   return (
-    <div className="view session-view">
+    <div
+      className="view session-view"
+      style={
+        theme
+          ? ({ '--world-tint': theme.tint, '--world-soft': theme.soft, '--world-accent': theme.accent } as CSSProperties)
+          : undefined
+      }
+    >
       <div className="session-top">
         <button type="button" className="btn btn-ghost" onClick={() => onExit(liveRef.current.answers)}>
           ← Quit
         </button>
-        <span className="eyebrow">
-          {planet !== null ? `${PLANETS[planet].icon} ` : ''}
-          {levelTitle}
+        <span className="eyebrow session-place">
+          {theme ? theme.name : 'Any-numbers drill'}
+          <span className="session-subtitle">
+            {planet !== null ? `${PLANETS[planet].icon} ` : ''}{levelTitle}
+          </span>
         </span>
         <div className="session-stats">
           <span className="pill">★ {correctSoFar}</span>
           {streak >= 2 && <span className="pill pill-streak">{streak} in a row</span>}
-          <span className="pill pill-neutral">
-            {questionNumber} / {config.count}
-          </span>
+          <span className="pill pill-neutral">{remaining} left · {questionNumber}/{config.count}</span>
         </div>
       </div>
 
-      <div className="mission-trail" aria-hidden="true">
+      <div className="mission-trail">
         <div
           className="progress-track"
           role="progressbar"
@@ -279,32 +290,40 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
 
         <div className="game-question-area">
           <section className="card question-card" aria-live="polite">
-            {showFeedback && answeredCorrectly && (
-              <span className="star-burst" aria-hidden="true">+1 ★</span>
-            )}
-            <span className={`reason-badge reason-${question.reason}`}>
-              {REASON_LABELS[question.reason]}
-            </span>
-            <p className="question-label">What is</p>
-            <div className="question-equation">
-              <span>{question.a}</span>
-              <span className="op">{OP_SYMBOL[question.op]}</span>
-              <span>{question.b}</span>
-              <span className="equals">= ?</span>
+            <div className="question-banner" aria-hidden="true">
+              {planet !== null && <PlanetArt index={planet} className="question-scene-art" />}
+              <span className="question-banner-label">{theme ? theme.world : 'Free practice'}</span>
+              <span className="question-banner-stars">✦ ✦ ✦</span>
             </div>
-            {isSpeechAvailable() && (
-              <button
-                type="button"
-                className="btn btn-small btn-ghost"
-                onClick={() => speak(speakSymbol(OP_SYMBOL[question.op], question.a, question.b))}
-              >
-                Hear question
-              </button>
-            )}
 
-            <div className={`answer-display ${showFeedback ? (answeredCorrectly ? 'answer-correct' : 'answer-wrong') : ''}`}>
-              <span className="answer-value">{draft || '?'}</span>
-              {!showFeedback && <span className="answer-caret" aria-hidden="true">_</span>}
+            <div className="question-body" key={question.id}>
+              {showFeedback && answeredCorrectly && (
+                <span className="star-burst" aria-hidden="true">+1 ★</span>
+              )}
+              <span className={`reason-badge reason-${question.reason}`}>
+                {REASON_LABELS[question.reason]}
+              </span>
+              <p className="question-label">What is</p>
+              <div className="question-equation">
+                <span>{question.a}</span>
+                <span className="op">{OP_SYMBOL[question.op]}</span>
+                <span>{question.b}</span>
+                <span className="equals">= ?</span>
+              </div>
+              {isSpeechAvailable() && (
+                <button
+                  type="button"
+                  className="btn btn-small btn-ghost hear-btn"
+                  onClick={() => speak(speakSymbol(OP_SYMBOL[question.op], question.a, question.b))}
+                >
+                  Hear question
+                </button>
+              )}
+
+              <div className={`answer-display ${showFeedback ? (answeredCorrectly ? 'answer-correct' : 'answer-wrong') : ''}`}>
+                <span className="answer-value">{draft || '?'}</span>
+                {!showFeedback && <span className="answer-caret" aria-hidden="true">_</span>}
+              </div>
             </div>
 
             <div className="keypad" role="group" aria-label="Number pad">
@@ -348,7 +367,7 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
 
             {!showFeedback && (
               <div className="hint-area">
-                <button type="button" className="btn btn-small btn-ghost" onClick={toggleHint}>
+                <button type="button" className="btn btn-small btn-ghost hint-btn" onClick={toggleHint}>
                   {showHint ? 'Hide hint' : 'Ask Pip for a hint'}
                 </button>
                 {showHint && (
@@ -364,6 +383,7 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
                 className={`feedback-banner ${answeredCorrectly ? 'feedback-good' : 'feedback-try'}`}
                 role="status"
               >
+                <span className="feedback-spark" aria-hidden="true">{answeredCorrectly ? '★ ✦ ★' : '✦'}</span>
                 <div>
                   <strong>
                     {answeredCorrectly ? 'Brilliant! ' : 'Almost! '}

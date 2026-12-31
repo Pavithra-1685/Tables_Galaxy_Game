@@ -1,9 +1,16 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Mascot } from './Mascot'
 import { OP_LABEL, OP_SYMBOL, OPERATIONS } from '../types'
 import type { Operation, Question } from '../types'
 import { playSound } from '../lib/sound'
 import { speak, speakSymbol } from '../lib/speech'
+
+const OP_TINTS: Record<Operation, string> = {
+  add: '#FFF0F5',
+  sub: '#E8F6FD',
+  mul: '#F3EFFC',
+  div: '#FFF3E8',
+}
 
 interface TrainerSetupProps {
   onStart: (seed: Question) => void
@@ -72,15 +79,18 @@ export function TrainerSetup({ onStart, onBack }: TrainerSetupProps) {
     const b = Number(second.trim())
     if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0 || a > 999 || b > 999) {
       setError('Enter whole numbers from 0 to 999.')
+      setMessage('Oops! Whole numbers from 0 to 999, please.')
       return
     }
     if (op === 'div') {
       if (b < 1) {
         setError('The divisor must be at least 1.')
+        setMessage('The divisor needs to be at least 1!')
         return
       }
       if (a % b !== 0) {
         setError(`For whole-number division, make the first number a multiple of ${b} (e.g. ${Math.round(a / b) * b}).`)
+        setMessage(`Try a multiple of ${b} so division comes out whole!`)
         return
       }
     }
@@ -123,7 +133,12 @@ export function TrainerSetup({ onStart, onBack }: TrainerSetupProps) {
       </div>
 
       <div className="trainer-layout">
-        <Mascot mood="idle" message={message} size="medium" onTapMessage="Any numbers are welcome!" />
+        <Mascot
+          mood={error ? 'oops' : 'idle'}
+          message={message}
+          size="medium"
+          onTapMessage="Any numbers are welcome!"
+        />
         <div className="trainer-content">
           <section className="card">
             <h3>1. Pick an operation</h3>
@@ -133,6 +148,7 @@ export function TrainerSetup({ onStart, onBack }: TrainerSetupProps) {
                   key={item}
                   type="button"
                   className={`op-btn ${op === item ? 'op-active' : ''}`}
+                  style={{ '--op-tint': OP_TINTS[item] } as CSSProperties}
                   aria-pressed={op === item}
                   onClick={() => chooseOp(item)}
                 >

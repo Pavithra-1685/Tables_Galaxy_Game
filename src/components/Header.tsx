@@ -37,7 +37,7 @@ export function Header({
           <span className="brand-avatar" aria-hidden="true">
             <OwlArt mood="idle" />
           </span>
-          <div>
+          <div className="brand-text">
             <h1>Tables Galaxy</h1>
             <p className="brand-tagline">Pip’s planet adventure</p>
           </div>
@@ -51,7 +51,7 @@ export function Header({
             aria-current={activeTab === 'play' ? 'page' : undefined}
             onClick={() => onTabChange('play')}
           >
-            Game
+            <span aria-hidden="true">✦</span> Game
           </button>
           <button
             type="button"
@@ -59,12 +59,12 @@ export function Header({
             aria-current={activeTab === 'analytics' ? 'page' : undefined}
             onClick={() => onTabChange('analytics')}
           >
-            Analytics
+            <span aria-hidden="true">◎</span> Analytics
           </button>
         </nav>
         <button
           type="button"
-          className="btn btn-icon"
+          className="btn btn-icon sound-btn"
           onClick={onToggleSound}
           aria-pressed={soundOn}
           aria-label={soundOn ? 'Turn sound off' : 'Turn sound on'}
@@ -78,6 +78,7 @@ export function Header({
         </div>
         {studentName && (
           <div className="account-chip" title={`Signed in as ${studentName}`}>
+            <span className="account-avatar" aria-hidden="true">{studentName.slice(0, 1).toUpperCase()}</span>
             <span className="account-name">{studentName}</span>
             {onSignOut && (
               <button type="button" className="btn btn-small btn-ghost signout-btn" onClick={onSignOut}>

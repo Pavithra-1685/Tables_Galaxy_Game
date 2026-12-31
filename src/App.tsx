@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AnalyticsView } from './components/AnalyticsView'
 import { Header, type AppTab } from './components/Header'
 import { LoginView } from './components/LoginView'
+import { Mascot } from './components/Mascot'
 import { PlanetMap } from './components/PlanetMap'
 import { QuizView } from './components/QuizView'
 import { ResultView } from './components/ResultView'
@@ -29,7 +30,10 @@ export default function App() {
   if (loading) {
     return (
       <div className="login-shell">
-        <div className="card login-loading" role="status">Getting your space account ready…</div>
+        <div className="card login-loading" role="status">
+          <Mascot mood="thinking" message="Warming up the starship…" size="medium" showSpeech />
+          <p>Getting your space account ready…</p>
+        </div>
       </div>
     )
   }
@@ -171,7 +175,10 @@ function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningApp
         )}
 
         {!ready ? (
-          <div className="card login-loading" role="status">Loading {student.name}’s planet trail…</div>
+          <div className="card login-loading" role="status">
+            <Mascot mood="thinking" message="Charting your planet trail…" size="medium" showSpeech />
+            <p>Loading {student.name}’s planet trail…</p>
+          </div>
         ) : tab === 'analytics' ? (
           <AnalyticsView state={state} onReset={handleReset} />
         ) : (

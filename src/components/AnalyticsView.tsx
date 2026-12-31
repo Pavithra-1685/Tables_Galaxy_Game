@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import {
   FAMILIARITY_LABELS,
   OP_LABEL,
@@ -6,6 +6,9 @@ import {
   OPERATIONS,
   buildAnalytics,
 } from '../lib/adventure'
+import { BadgeArt } from './PlanetArt'
+import { Mascot } from './Mascot'
+import { homeInsights } from '../lib/progressInsights'
 import type { Familiarity, LearningState, Operation } from '../types'
 
 interface AnalyticsViewProps {
@@ -25,14 +28,16 @@ function formatDate(ts: number): string {
   return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 
-function scoreColor(percent: number): string {
-  if (percent >= 80) return 'var(--gold)'
-  if (percent >= 50) return 'var(--gold-light)'
-  return 'var(--slate)'
+const OP_COLORS: Record<Operation, string> = {
+  add: '#F7B7C8',
+  sub: '#8FD3F4',
+  mul: '#C9B6F2',
+  div: '#FBC49D',
 }
 
 export function AnalyticsView({ state, onReset }: AnalyticsViewProps) {
   const analytics = useMemo(() => buildAnalytics(state), [state])
+  const insights = useMemo(() => homeInsights(state), [state])
   const [opFilter, setOpFilter] = useState<string>('all')
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [query, setQuery] = useState('')
@@ -58,30 +63,65 @@ export function AnalyticsView({ state, onReset }: AnalyticsViewProps) {
   return (
     <div className="view analytics-view simple-analytics">
       <section className="analytics-intro">
-        <span className="eyebrow">For parents & teachers</span>
-        <h2>How the learner is doing</h2>
-        <p className="muted">
-          Every answer is saved to this student account. Here is a simple summary of what
-          is going well and what needs more practice.
-        </p>
+        <Mascot
+          mood={analytics.totals.answered > 0 ? 'cheer' : 'idle'}
+          message={
+            analytics.totals.answered > 0
+              ? 'Look at all the stars you have collected!'
+              : 'Play your first level and I will track your journey here!'
+          }
+          size="medium"
+          onTapMessage="Every answer helps you grow!"
+        />
+        <div className="analytics-intro-copy">
+          <span className="eyebrow">For parents & teachers</span>
+          <h2>How the learner is doing</h2>
+          <p className="muted">
+            Every answer is saved to this student account. Here is a simple summary of what
+            is going well and what needs more practice.
+          </p>
+        </div>
       </section>
 
       <section className="kpi-grid simple-kpis" aria-label="Key numbers">
-        <div className="card kpi-card">
+        <div className="card kpi-card" style={{ '--kpi-bg': 'var(--gold-soft)' } as CSSProperties}>
+          <span className="kpi-value">★ {analytics.totals.stars}</span>
+          <span className="kpi-label">Stars earned</span>
+        </div>
+        <div className="card kpi-card" style={{ '--kpi-bg': 'var(--mint-soft)' } as CSSProperties}>
+          <span className="kpi-value">{analytics.totals.levelsCleared} / 40</span>
+          <span className="kpi-label">Levels completed</span>
+        </div>
+        <div className="card kpi-card" style={{ '--kpi-bg': 'var(--sky-soft)' } as CSSProperties}>
           <span className="kpi-value">{analytics.totals.answered}</span>
           <span className="kpi-label">Questions answered</span>
         </div>
-        <div className="card kpi-card">
+        <div className="card kpi-card" style={{ '--kpi-bg': 'var(--pink-soft)' } as CSSProperties}>
           <span className="kpi-value">{analytics.totals.accuracy}%</span>
-          <span className="kpi-label">Correct answers</span>
+          <span className="kpi-label">Accuracy</span>
         </div>
-        <div className="card kpi-card">
-          <span className="kpi-value">{analytics.totals.stars}</span>
-          <span className="kpi-label">Stars earned</span>
+      </section>
+
+      <section className="card" aria-labelledby="badges-title">
+        <div className="section-head compact">
+          <div>
+            <span className="eyebrow">Trophy shelf</span>
+            <h3 id="badges-title">Achievement badges</h3>
+          </div>
+          <span className="muted small-count">{insights.earnedBadges.length}/6 earned</span>
         </div>
-        <div className="card kpi-card">
-          <span className="kpi-value">{analytics.totals.levelsCleared} / 40</span>
-          <span className="kpi-label">Levels completed</span>
+        <div className="badge-row">
+          {insights.achievements.map((badge) => (
+            <div
+              key={badge.id}
+              className={`badge-tile ${badge.earned ? 'is-earned' : 'is-locked'}`}
+              title={`${badge.title}: ${badge.detail} (${badge.progress}/${badge.target})`}
+            >
+              <BadgeArt icon={badge.icon} />
+              <strong>{badge.title}</strong>
+              <span>{badge.earned ? 'Earned' : `${badge.progress}/${badge.target}`}</span>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -113,7 +153,7 @@ export function AnalyticsView({ state, onReset }: AnalyticsViewProps) {
                 >
                   <div
                     className="simple-bar-fill"
-                    style={{ width: `${b.answered ? b.accuracy : 0}%`, background: scoreColor(b.accuracy) }}
+                    style={{ width: `${b.answered ? b.accuracy : 0}%`, background: OP_COLORS[op] }}
                   />
                 </div>
                 <p className="skill-note muted">
@@ -136,9 +176,18 @@ export function AnalyticsView({ state, onReset }: AnalyticsViewProps) {
             </div>
           </div>
           {needsPractice.length === 0 ? (
-            <p className="empty-note">
-              Nothing tricky right now. Play more levels to meet new facts!
-            </p>
+            <div className="empty-state">
+              <Mascot
+                mood="happy"
+                message={analytics.totals.answered > 0 ? 'No tricky facts right now!' : 'Let’s play a level together!'}
+                size="small"
+              />
+              <p className="empty-note">
+                {analytics.totals.answered > 0
+                  ? 'Nothing tricky right now. Play more levels to meet new facts!'
+                  : 'Answer a few questions and Pip will spot any facts that need extra practice.'}
+              </p>
+            </div>
           ) : (
             <ul className="practice-list">
               {needsPractice.map((f) => (
@@ -167,7 +216,10 @@ export function AnalyticsView({ state, onReset }: AnalyticsViewProps) {
             </div>
           </div>
           {recentScores.length === 0 ? (
-            <p className="empty-note">Complete a level to see scores here.</p>
+            <div className="empty-state">
+              <Mascot mood="thinking" message="Your progress chart goes right here!" size="small" />
+              <p className="empty-note">Complete a level to see scores here.</p>
+            </div>
           ) : (
             <div className="score-bars" role="img" aria-label="Accuracy of the last 10 sessions">
               {recentScores.map((p) => (
@@ -273,7 +325,10 @@ export function AnalyticsView({ state, onReset }: AnalyticsViewProps) {
             </tbody>
           </table>
           {visibleFacts.length === 0 && (
-            <p className="empty-note">No facts match these filters yet.</p>
+            <div className="empty-state">
+              <Mascot mood="thinking" message="No facts match those filters yet." size="small" />
+              <p className="empty-note">Try a different filter or play a level first.</p>
+            </div>
           )}
         </div>
         {filteredFacts.length > 12 && (
