@@ -33,7 +33,52 @@ npm run build
 npm start
 ```
 
-Then open `http://127.0.0.1:3001` (the server serves both the API and the built `dist/`).
+Then open `http://localhost:3001` (the server serves both the API and the built `dist/`).
+It binds to all network interfaces by default and prints the Wi-Fi address to enter on
+a phone or tablet (for example `http://192.168.1.10:3001`). Set `HOST`, `PORT`,
+`DB_PATH`, and `CORS_ORIGINS` as environment variables if needed.
+
+## Mobile app (Android)
+
+The Android app is a **Capacitor** wrapper around the same React game, so it keeps all
+levels, Pip's animations, sound, and per-account progress. The native project lives in
+`android/` and is ready to open in Android Studio.
+
+**Prerequisites for building the APK** (not installed in this workspace):
+[JDK 17+](https://adoptium.net/) and [Android Studio](https://developer.android.com/studio)
+with an Android SDK platform.
+
+**Connect a phone on the same Wi-Fi**
+
+1. On the computer, start the server: `npm start` (or `npm run dev:lan` for hot reload).
+   Note the Wi-Fi address printed in the terminal, e.g. `http://10.0.0.5:3001`.
+2. In the app, open **Connection settings** on the sign-in screen, enter that address,
+   and tap **Save & test**. Both devices must be on the same Wi-Fi.
+3. Sign in or create a child account with a name and 4-digit PIN. Progress is saved on
+   the server under that account, so switching devices works with the same name and PIN.
+
+**Build & install the APK**
+
+```bash
+npm run assets          # regenerate the Pip icon and splash images (optional)
+npm run android:sync    # rebuild dist/ and copy web assets + config into android/
+npm run android:open    # open the Android project in Android Studio
+```
+
+In Android Studio: **Build → Build Bundle(s) / APK(s) → Build APK(s)**, then install the
+resulting APK on the phone (enable "Install unknown apps" when prompted), or use
+**Run** with USB debugging enabled.
+
+The Android WebView uses `androidScheme: "http"` and `cleartext: true` in
+`capacitor.config.ts` so it can reach a LAN `http://` server during local/home use.
+For public distribution, host the backend over HTTPS, point the app at that URL, and
+set `cleartext: false` and `allowMixedContent: false`.
+
+**How mobile sign-in works**: the backend supports both `HttpOnly` session cookies (web)
+and `Authorization: Bearer` tokens (native WebView), returned on sign-up/sign-in. The
+native app stores its token in the WebView's own storage and sends it on every request;
+all progress reads/writes remain scoped to the authenticated student. CORS allows the
+app's origin by default, or a comma-separated allowlist via `CORS_ORIGINS`.
 
 ## Scripts
 
@@ -42,7 +87,11 @@ Then open `http://127.0.0.1:3001` (the server serves both the API and the built 
 | `npm run dev` | Start the API server and Vite dev server together |
 | `npm run dev:server` | Run only the API server (`node --watch`) |
 | `npm run dev:web` | Run only the Vite dev server |
+| `npm run dev:lan` | Start server + Vite bound to all interfaces for phone testing |
 | `npm start` | Serve the API and the built frontend from one server |
+| `npm run assets` | Regenerate the Android/web icon and splash images |
+| `npm run android:sync` | Rebuild and sync the web app into the Android project |
+| `npm run android:open` | Open the Android project in Android Studio |
 | `npm run build` | Type-check and build for production into `dist/` |
 | `npm run preview` | Preview the production build locally |
 | `npm run typecheck` | Run TypeScript checks only |
@@ -189,12 +238,17 @@ src/
     sound.ts / speech.ts     Persisted audio switch, chimes, speech
     adventure.test.ts / sound.test.ts
 server/
-  index.ts                   Server entry point (PORT, HOST, DB_PATH env vars)
-  app.ts                     HTTP API, static file serving, request validation
-  auth.ts                    PIN hashing, session cookies, login throttling
+  index.ts                   Server entry point (PORT, HOST, DB_PATH, CORS_ORIGINS)
+  app.ts                     HTTP API, CORS, static file serving, validation
+  auth.ts                    PIN hashing, cookies + bearer tokens, login throttling
   db.ts                      SQLite schema and queries
   validation.ts              Saved-progress shape checks
-  auth.test.ts               API authentication and isolation tests
+  auth.test.ts               API authentication, CORS, and isolation tests
+capacitor.config.ts          Android app id, scheme, cleartext LAN access
+assets/                      Source icon.svg + icon.png / splash.png for Android
+public/                      Web icon.png, icon-512.png, manifest.webmanifest
+scripts/generate-assets.mjs  Rasterizes icon and splash with sharp
+android/                     Generated Capacitor Android Studio project
 ```
 
 Accounts, sessions, and per-student progress are stored in SQLite at

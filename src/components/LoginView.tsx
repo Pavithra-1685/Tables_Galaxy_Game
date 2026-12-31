@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Mascot } from './Mascot'
 import { OwlArt } from './OwlArt'
-import { ApiError } from '../lib/api'
+import { ApiError, checkServer, getServerUrl, isNativeApp, setServerUrl } from '../lib/api'
 import { playSound } from '../lib/sound'
 
 interface LoginViewProps {
@@ -22,6 +22,10 @@ export function LoginView({ soundOn, onToggleSound, onSignUp, onLogIn }: LoginVi
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [pinFocused, setPinFocused] = useState(false)
+  const [showConnection, setShowConnection] = useState(() => isNativeApp() && !getServerUrl())
+  const [serverInput, setServerInput] = useState(() => getServerUrl())
+  const [connectionStatus, setConnectionStatus] = useState<string | null>(null)
+  const [testing, setTesting] = useState(false)
   const nameInput = useRef<HTMLInputElement>(null)
 
   const activePin = confirming ? confirmPin : pin
@@ -80,9 +84,28 @@ export function LoginView({ soundOn, onToggleSound, onSignUp, onLogIn }: LoginVi
       if (mode === 'signup') await onSignUp(name.trim(), pin)
       else await onLogIn(name.trim(), pin)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.')
+      const message = err instanceof ApiError ? err.message : 'Something went wrong. Please try again.'
+      setError(message)
+      if (err instanceof ApiError && err.status === 0) setShowConnection(true)
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function saveConnection() {
+    if (testing) return
+    setTesting(true)
+    setConnectionStatus(null)
+    const url = serverInput.trim()
+    setServerUrl(url)
+    try {
+      await checkServer(url)
+      setConnectionStatus('Connected! You can sign in now.')
+      setError(null)
+    } catch (err) {
+      setConnectionStatus(err instanceof ApiError ? err.message : 'Could not reach that address.')
+    } finally {
+      setTesting(false)
     }
   }
 
@@ -93,6 +116,13 @@ export function LoginView({ soundOn, onToggleSound, onSignUp, onLogIn }: LoginVi
         if (e.key === 'Enter') {
           e.preventDefault()
           setPinFocused(true)
+        }
+        return
+      }
+      if (document.activeElement?.id === 'server-url') {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          void saveConnection()
         }
         return
       }
@@ -261,6 +291,62 @@ export function LoginView({ soundOn, onToggleSound, onSignUp, onLogIn }: LoginVi
           <p className="login-tip muted">
             Tip: you can also type the numbers on your keyboard, then press Enter.
           </p>
+
+          <div className="connection-settings">
+            <button
+              type="button"
+              className="btn btn-small btn-ghost"
+              onClick={() => setShowConnection((v) => !v)}
+              aria-expanded={showConnection}
+            >
+              {showConnection ? 'Hide connection settings' : 'Connection settings'}
+            </button>
+            {showConnection && (
+              <div className="connection-panel">
+                <label className="login-label" htmlFor="server-url">
+                  Server address
+                </label>
+                <input
+                  id="server-url"
+                  className="login-name"
+                  type="url"
+                  inputMode="url"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  placeholder="http://192.168.1.10:3001"
+                  value={serverInput}
+                  onChange={(e) => {
+                    setServerInput(e.target.value)
+                    setConnectionStatus(null)
+                  }}
+                />
+                <p className="muted connection-hint">
+                  {isNativeApp()
+                    ? 'Ask a parent for the address shown when the Tables Galaxy server starts on your computer. Both devices must be on the same Wi-Fi.'
+                    : 'Leave blank to use this computer’s server. On a phone or tablet, enter the computer’s Wi-Fi address.'}
+                </p>
+                <div className="connection-actions">
+                  <button type="button" className="btn btn-small btn-primary" disabled={testing} onClick={() => void saveConnection()}>
+                    {testing ? 'Checking…' : 'Save & test'}
+                  </button>
+                  {serverInput && (
+                    <button
+                      type="button"
+                      className="btn btn-small btn-ghost"
+                      onClick={() => {
+                        setServerInput('')
+                        setServerUrl('')
+                        setConnectionStatus('Cleared — using this computer’s server.')
+                      }}
+                    >
+                      Use this computer
+                    </button>
+                  )}
+                </div>
+                {connectionStatus && <p className="connection-status" role="status">{connectionStatus}</p>}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

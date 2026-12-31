@@ -60,6 +60,13 @@ export function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex')
 }
 
+export function readBearerToken(req: IncomingMessage): string | null {
+  const header = req.headers.authorization
+  if (!header) return null
+  const match = /^Bearer\s+(\S+)$/i.exec(header.trim())
+  return match ? match[1] : null
+}
+
 export function readCookie(req: IncomingMessage, name: string): string | null {
   const header = req.headers.cookie
   if (!header) return null

@@ -8,6 +8,7 @@ import {
   hashToken,
   LoginThrottle,
   newSessionToken,
+  readBearerToken,
   readCookie,
   SESSION_COOKIE,
   setSessionCookie,
@@ -87,6 +88,21 @@ function publicStudent(row: StudentRow): { id: string; name: string } {
   return { id: row.id, name: row.name }
 }
 
+function setCorsHeaders(req: IncomingMessage, res: ServerResponse): void {
+  const origin = req.headers.origin
+  if (!origin) return
+  const allowed = (process.env.CORS_ORIGINS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  if (allowed.length > 0 && !allowed.includes(origin)) return
+  res.setHeader('Access-Control-Allow-Origin', origin)
+  res.setHeader('Access-Control-Allow-Credentials', 'true')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS')
+  res.setHeader('Vary', 'Origin')
+}
+
 function serveStatic(req: IncomingMessage, res: ServerResponse, distDir: string): void {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     sendJson(res, 405, { error: 'Method not allowed.' })
@@ -128,7 +144,14 @@ export function createApp(options: AppOptions = {}): AppInstance {
       const url = new URL(req.url ?? '/', 'http://localhost')
       const path = url.pathname
 
-      if (!path.startsWith('/api/')) {
+      if (path.startsWith('/api/')) {
+        setCorsHeaders(req, res)
+        if (req.method === 'OPTIONS') {
+          res.writeHead(204)
+          res.end()
+          return
+        }
+      } else {
         serveStatic(req, res, distDir)
         return
       }
@@ -140,8 +163,8 @@ export function createApp(options: AppOptions = {}): AppInstance {
 
       const now = Date.now()
       purgeExpiredSessions(db, now)
-      const cookieToken = readCookie(req, SESSION_COOKIE)
-      const currentStudent = cookieToken ? findSessionStudent(db, hashToken(cookieToken), now) : undefined
+      const sessionToken = readBearerToken(req) ?? readCookie(req, SESSION_COOKIE)
+      const currentStudent = sessionToken ? findSessionStudent(db, hashToken(sessionToken), now) : undefined
       const clientKey = req.socket.remoteAddress ?? 'unknown'
 
       if (path === '/api/me' && req.method === 'GET') {
@@ -168,7 +191,7 @@ export function createApp(options: AppOptions = {}): AppInstance {
           saveProgress(db, student.id, state, now)
         })
         setSessionCookie(res, token)
-        sendJson(res, 201, { student: publicStudent(student), state })
+        sendJson(res, 201, { student: publicStudent(student), state, token })
         return
       }
 
@@ -194,12 +217,16 @@ export function createApp(options: AppOptions = {}): AppInstance {
         const { token, tokenHash, expiresAt } = newSessionToken()
         createSession(db, tokenHash, student.id, now, expiresAt)
         setSessionCookie(res, token)
-        sendJson(res, 200, { student: publicStudent(student), state: loadProgress(db, student.id) ?? emptyState() })
+        sendJson(res, 200, {
+          student: publicStudent(student),
+          state: loadProgress(db, student.id) ?? emptyState(),
+          token,
+        })
         return
       }
 
       if (path === '/api/logout' && req.method === 'POST') {
-        if (cookieToken) deleteSession(db, hashToken(cookieToken))
+        if (sessionToken) deleteSession(db, hashToken(sessionToken))
         clearSessionCookie(res)
         sendJson(res, 200, { ok: true })
         return

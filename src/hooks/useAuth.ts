@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, type Student } from '../lib/api'
+import { api, isNativeApp, setToken, type Student } from '../lib/api'
 import { consumeLegacyState } from '../lib/store'
 
 export function useAuth() {
@@ -29,19 +29,25 @@ export function useAuth() {
   const signUp = useCallback(async (name: string, pin: string) => {
     const legacy = consumeLegacyState()
     const res = await api.signUp(name, pin, legacy)
+    if (isNativeApp() && res.token) setToken(res.token)
     setStudent(res.student)
     return res
   }, [])
 
   const logIn = useCallback(async (name: string, pin: string) => {
     const res = await api.logIn(name, pin)
+    if (isNativeApp() && res.token) setToken(res.token)
     setStudent(res.student)
     return res
   }, [])
 
   const logOut = useCallback(async () => {
-    await api.logOut()
-    setStudent(null)
+    try {
+      await api.logOut()
+    } finally {
+      setToken(null)
+      setStudent(null)
+    }
   }, [])
 
   return { student, loading, signUp, logIn, logOut }

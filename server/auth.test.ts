@@ -154,6 +154,45 @@ describe('student accounts and authorization', () => {
     expect(put.status).toBe(401)
   })
 
+  it('supports bearer token sessions for the mobile app and invalidates them on logout', async () => {
+    const app = await start()
+    const { body } = await signUp(app, 'Maya', '1234')
+    expect(body.token).toBeTruthy()
+    const auth = { Authorization: `Bearer ${body.token}` }
+
+    const me = await fetch(`${app.base}/api/me`, { headers: auth })
+    expect((await me.json()).student.name).toBe('Maya')
+
+    const state = { memories: { 'add|1|2': { attempts: 1 } }, levels: {}, sessions: [] }
+    const saved = await fetch(`${app.base}/api/progress`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...auth },
+      body: JSON.stringify(state),
+    })
+    expect(saved.status).toBe(200)
+    expect((await fetch(`${app.base}/api/progress`, { headers: auth }).then((r) => r.json())).state).toEqual(state)
+
+    const out = await fetch(`${app.base}/api/logout`, { method: 'POST', headers: auth })
+    expect(out.status).toBe(200)
+    expect((await fetch(`${app.base}/api/me`, { headers: auth }).then((r) => r.json())).student).toBeNull()
+  })
+
+  it('answers CORS preflight and allows credentialed requests from app origins', async () => {
+    const app = await start()
+    const origin = 'http://localhost'
+    const preflight = await fetch(`${app.base}/api/progress`, {
+      method: 'OPTIONS',
+      headers: { Origin: origin, 'Access-Control-Request-Method': 'PUT', 'Access-Control-Request-Headers': 'Authorization' },
+    })
+    expect(preflight.status).toBe(204)
+    expect(preflight.headers.get('access-control-allow-origin')).toBe(origin)
+    expect(preflight.headers.get('access-control-allow-credentials')).toBe('true')
+    expect(preflight.headers.get('access-control-allow-headers')).toContain('Authorization')
+
+    const me = await fetch(`${app.base}/api/me`, { headers: { Origin: origin } })
+    expect(me.headers.get('access-control-allow-origin')).toBe(origin)
+  })
+
   it('accepts optional legacy progress on sign-up and validates its shape', async () => {
     const app = await start()
     const legacy = { memories: { 'mul|3|4': { attempts: 1 } }, levels: {}, sessions: [] }
