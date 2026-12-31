@@ -15,6 +15,7 @@ import { TrainerSetup } from './components/TrainerSetup'
 import { useAuth } from './hooks/useAuth'
 import { useLearning } from './hooks/useLearning'
 import { TOTAL_LEVELS, currentLevel, levelSpec, totalStars } from './lib/adventure'
+import { readMochiMotion, saveMochiMotion, type MochiMotion } from './lib/motion'
 import { PRACTICE_DEFAULTS, makePracticeSeed } from './lib/practice'
 import { isSoundEnabled, playSound, setSoundEnabled } from './lib/sound'
 import type { AnswerRecord, Operation, Question, SessionConfig, SessionResult } from './types'
@@ -96,7 +97,17 @@ function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningApp
   const [config, setConfig] = useState<SessionConfig | null>(null)
   const [result, setResult] = useState<SessionResult | null>(null)
   const [sessionKey, setSessionKey] = useState(0)
+  const [mochiMotion, setMochiMotion] = useState<MochiMotion>(() => readMochiMotion())
   const nextLevel = currentLevel(state)
+
+  useEffect(() => {
+    document.documentElement.dataset.mochiMotion = mochiMotion
+  }, [mochiMotion])
+
+  function handleMotionChange(motion: MochiMotion) {
+    setMochiMotion(motion)
+    saveMochiMotion(motion)
+  }
 
   const stars = totalStars(state)
 
@@ -229,6 +240,7 @@ function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningApp
           else setView(lastMenu)
         } : undefined}
         backLabel={nav === 'analytics' ? 'Main menu' : backLabel}
+        hideAvatar={view === 'home'}
       />
 
       {menuOpen && (
@@ -237,6 +249,8 @@ function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningApp
           stars={stars}
           soundOn={soundOn}
           currentLevel={nextLevel}
+          motion={mochiMotion}
+          onMotionChange={handleMotionChange}
           onToggleSound={onToggleSound}
           onNavigate={navigate}
           onSignOut={() => void handleSignOut()}
@@ -264,6 +278,8 @@ function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningApp
               <HomeView
                 name={student.name}
                 state={state}
+                motion={mochiMotion}
+                onMotionChange={handleMotionChange}
                 onStartAdventure={() => startLevel(nextLevel)}
                 onExplore={() => navigate('map')}
                 onPractice={() => {

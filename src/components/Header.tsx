@@ -13,6 +13,7 @@ interface HeaderProps {
   onToggleMenu: () => void
   onBack?: () => void
   backLabel?: string
+  hideAvatar?: boolean
 }
 
 /** Compact game HUD — avatar, player, stars, sound and in-game menu button. */
@@ -26,6 +27,7 @@ export function Header({
   onToggleMenu,
   onBack,
   backLabel = 'Back',
+  hideAvatar = false,
 }: HeaderProps) {
   return (
     <header className="game-hud">
@@ -36,15 +38,17 @@ export function Header({
             <span className="hud-back-label">{backLabel}</span>
           </button>
         )}
-        <button
-          type="button"
-          className="hud-avatar-btn"
-          onClick={() => onNavigate('profile')}
-          aria-label="My character profile"
-          title={`My character — ${studentName}`}
-        >
-          <span className="hud-avatar"><CatArt mood="wave" /></span>
-        </button>
+        {!hideAvatar && (
+          <button
+            type="button"
+            className="hud-avatar-btn"
+            onClick={() => onNavigate('profile')}
+            aria-label="My character profile"
+            title={`My character — ${studentName}`}
+          >
+            <span className="hud-avatar"><CatArt mood="wave" /></span>
+          </button>
+        )}
         <button
           type="button"
           className="hud-identity"

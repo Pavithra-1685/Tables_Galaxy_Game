@@ -10,10 +10,10 @@ interface PracticeViewProps {
 }
 
 const BLURB: Record<Operation, string> = {
-  add: 'Put number stars together and count the total.',
-  sub: 'Watch candies disappear and find what is left.',
-  mul: 'Count equal groups of colourful planets.',
-  div: 'Share candies evenly between friends.',
+  add: 'Put numbers together and find the total.',
+  sub: 'Subtract numbers and find what remains.',
+  mul: 'Discover numbers through equal groups.',
+  div: 'Share numbers equally.',
 }
 
 /** Four independent maths-practice categories, separate from adventure progress. */

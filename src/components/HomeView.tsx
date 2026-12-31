@@ -2,13 +2,17 @@ import { useState } from 'react'
 import { Mascot } from './Mascot'
 import { PlanetArt } from './PlanetArt'
 import { PlanetMapArt, PracticeMathArt, RocketArt } from './GameButtonArt'
+import { MochiMotionControl } from './MochiMotionControl'
 import { TOTAL_LEVELS, currentLevel } from '../lib/adventure'
 import { homeInsights, planetLevelIds } from '../lib/progressInsights'
+import type { MochiMotion } from '../lib/motion'
 import type { LearningState } from '../types'
 
 interface HomeViewProps {
   name: string
   state: LearningState
+  motion: MochiMotion
+  onMotionChange: (motion: MochiMotion) => void
   onStartAdventure: () => void
   onExplore: () => void
   onPractice: () => void
@@ -22,7 +26,15 @@ const GREETINGS = [
 ]
 
 /** Full-screen game main menu with three illustrated world actions. */
-export function HomeView({ name, state, onStartAdventure, onExplore, onPractice }: HomeViewProps) {
+export function HomeView({
+  name,
+  state,
+  motion,
+  onMotionChange,
+  onStartAdventure,
+  onExplore,
+  onPractice,
+}: HomeViewProps) {
   const nextLevel = currentLevel(state)
   const insights = homeInsights(state)
   const { theme: currentTheme, challenge } = insights
@@ -58,6 +70,8 @@ export function HomeView({ name, state, onStartAdventure, onExplore, onPractice 
             onTap={() => setGreeting((n) => n + 1)}
           />
         </div>
+
+        <MochiMotionControl motion={motion} onChange={onMotionChange} />
 
         <div className="game-action-menu" aria-label="Game menu">
           <button type="button" className="game-action-btn game-action-primary" onClick={onStartAdventure}>

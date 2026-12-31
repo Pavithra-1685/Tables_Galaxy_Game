@@ -1,13 +1,15 @@
 import { useEffect, type ReactNode } from 'react'
-import { CatArt } from './CatArt'
+import { MochiMotionControl } from './MochiMotionControl'
 import { PlanetMapArt, PracticeMathArt, RocketArt } from './GameButtonArt'
+import type { MochiMotion } from '../lib/motion'
 import type { NavKey } from '../types'
-
 interface GameMenuProps {
   studentName: string
   stars: number
   soundOn: boolean
   currentLevel: number
+  motion: MochiMotion
+  onMotionChange: (motion: MochiMotion) => void
   onToggleSound: () => void
   onNavigate: (nav: NavKey) => void
   onSignOut: () => void
@@ -20,6 +22,8 @@ export function GameMenu({
   stars,
   soundOn,
   currentLevel,
+  motion,
+  onMotionChange,
   onToggleSound,
   onNavigate,
   onSignOut,
@@ -87,15 +91,14 @@ export function GameMenu({
         </button>
 
         <div className="game-menu-head">
-          <div className="game-menu-mascot">
-            <CatArt mood="wave" />
-          </div>
           <div>
             <span className="eyebrow">Galaxy Menu</span>
             <h2 id="game-menu-title">Where to next, {studentName}?</h2>
             <p className="muted">★ {stars} stars collected so far</p>
           </div>
         </div>
+
+        <MochiMotionControl motion={motion} onChange={onMotionChange} />
 
         <div className="game-menu-grid">
           {items.map((item) => (

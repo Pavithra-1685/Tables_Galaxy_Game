@@ -540,6 +540,24 @@ input:focus-visible, select:focus-visible, button:focus-visible {
 .cat-thought { animation: catFloat 2s ease-in-out infinite; }
 .cat-sweat { animation: catFloat 1.4s ease-in-out infinite; }
 
+/* New Mochi SVG articulation hooks */
+.cat-arm-right.is-waving {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: catWaveArm 1.5s ease-in-out infinite;
+}
+@keyframes catWaveArm {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-14deg); }
+}
+.cat-pupil { transition: transform 220ms ease; }
+.cat-pupil-up { transform: translateY(-3px); }
+.cat-wave-lines { animation: catWaveLines 1.4s ease-in-out infinite; }
+@keyframes catWaveLines {
+  0%, 100% { opacity: 0.5; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-3px); }
+}
+
 @keyframes catBreathe {
   0%, 100% { transform: scale(1) translateY(0); }
   50% { transform: scale(1.025, 0.985) translateY(1px); }
@@ -1075,24 +1093,106 @@ input:focus-visible, select:focus-visible, button:focus-visible {
   box-shadow: 0 6px 0 rgba(36, 52, 77, 0.25), var(--game-shadow);
   text-align: center;
 }
-.practice-add { background: linear-gradient(165deg, #fff2f6, #f8c8d7); }
-.practice-sub { background: linear-gradient(165deg, #fff5e2, #f7dca8); }
+.practice-add { background: linear-gradient(165deg, #fdeef6, #f9d2e2); }
+.practice-sub { background: linear-gradient(165deg, #fff8e0, #f9e3a1); }
 .practice-mul { background: linear-gradient(165deg, #e8f7fe, #b6e1f6); }
 .practice-div { background: linear-gradient(165deg, #e6faf1, #b2e7d3); }
 .practice-art-stage {
-  width: 132px;
-  height: 100px;
+  width: min(132px, 100%);
+  height: 116px;
   display: grid;
   place-items: center;
   border-radius: 20px;
   background: rgba(255, 253, 248, 0.6);
   border: 1.5px solid rgba(255, 253, 248, 0.9);
+  box-shadow: inset 0 2px 10px rgba(36, 52, 77, 0.08);
 }
-.practice-art { width: 118px; height: 88px; display: block; }
+.practice-symbol { width: min(120px, 100%); height: 104px; display: block; }
+.practice-symbol-shadow { animation: practiceSymbolFloat 2.8s ease-in-out infinite; }
+.practice-symbol-main-lines { transform-box: fill-box; transform-origin: center; animation: practiceSymbolFloat 2.8s ease-in-out infinite; }
+.practice-symbol-main-lines circle { transform-box: fill-box; transform-origin: center; animation: practiceSymbolPop 2.4s ease-in-out infinite; }
 .practice-card h3 { font-size: 21px; }
 .practice-card .muted { font-size: 13px; flex: 1; }
 .practice-start-btn { width: 100%; margin-top: 4px; }
 .practice-custom { display: flex; justify-content: center; padding: 4px 0; }
+
+@keyframes practiceSymbolFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes practiceSymbolPop {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+/* ============================================================
+   MOCCHI MOTION CONTROL (Fast / Slow / Stop)
+   ============================================================ */
+.mochi-motion-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  border: 2px solid rgba(246, 221, 158, 0.7);
+  border-radius: 999px;
+  background: rgba(36, 52, 77, 0.55);
+  width: fit-content;
+}
+.mochi-motion-label {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-light);
+}
+.mochi-motion-options { display: flex; gap: 6px; }
+.mochi-motion-btn {
+  min-height: 34px;
+  padding: 5px 14px;
+  border: 1.5px solid rgba(246, 221, 158, 0.55);
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.12);
+  color: var(--cream-soft);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease, transform 120ms ease;
+}
+.mochi-motion-btn:hover { background: rgba(246, 221, 158, 0.25); }
+.mochi-motion-btn:active { transform: scale(0.94); }
+.mochi-motion-btn.is-active {
+  background: linear-gradient(180deg, #ffe8ae, #eec46f);
+  border-color: var(--navy);
+  color: var(--navy);
+}
+
+/* Mochi motion speed overrides: fast / slow / stop */
+html[data-mochi-motion='fast'] .cat-art,
+html[data-mochi-motion='fast'] .cat-arm-right,
+html[data-mochi-motion='fast'] .cat-tail,
+html[data-mochi-motion='fast'] .cat-thrust {
+  animation-duration: 0.9s !important;
+}
+html[data-mochi-motion='slow'] .cat-art,
+html[data-mochi-motion='slow'] .cat-arm-right,
+html[data-mochi-motion='slow'] .cat-tail,
+html[data-mochi-motion='slow'] .cat-thrust {
+  animation-duration: 1.9s !important;
+}
+html[data-mochi-motion='stop'] .cat-art,
+html[data-mochi-motion='stop'] .cat-arm-right,
+html[data-mochi-motion='stop'] .cat-tail,
+html[data-mochi-motion='stop'] .cat-thrust {
+  animation-play-state: paused !important;
+}
+html[data-mochi-motion='stop'] .cat-art *,
+html[data-mochi-motion='stop'] .cat-arm-right *,
+html[data-mochi-motion='stop'] .cat-tail *,
+html[data-mochi-motion='stop'] .cat-thrust * {
+  animation-play-state: paused !important;
+}
 
 /* ============================================================
    QUIZ SESSION & RESULT
