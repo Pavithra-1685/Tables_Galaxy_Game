@@ -1202,22 +1202,6 @@ button { font: inherit; cursor: pointer; }
   text-align: center;
   font-weight: 800;
 }
-.connection-settings { text-align: center; }
-.connection-panel {
-  margin-top: 10px;
-  padding: 14px;
-  border-radius: 14px;
-  border: 2px solid var(--navy);
-  background: var(--cream-light);
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.connection-hint { font-size: 12px; line-height: 1.5; }
-.connection-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.connection-status { font-size: 13px; font-weight: 800; }
-
 @media (max-width: 520px) {
   .app-shell, .login-shell {
     padding: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right))
@@ -1234,7 +1218,7 @@ button { font: inherit; cursor: pointer; }
   .star-counter { padding: 6px 12px; font-size: 16px; }
   .account-chip { max-width: none; }
   .card { padding: 16px; border-radius: 18px; }
-  .login-name, .connection-panel input { font-size: 16px; }
+  .login-name { font-size: 16px; }
   .pin-slots { grid-template-columns: repeat(4, 44px); gap: 8px; }
   .pin-slot { height: 44px; }
   .login-card .keypad { max-width: 320px; }

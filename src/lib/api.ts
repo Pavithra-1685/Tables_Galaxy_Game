@@ -1,8 +1,8 @@
 import { Capacitor } from '@capacitor/core'
 import type { LearningState } from '../types'
 
-const SERVER_URL_KEY = 'tables-galaxy-server-url'
 const TOKEN_KEY = 'tables-galaxy-session-token'
+const API_BASE = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '')
 
 export interface Student {
   id: string
@@ -29,25 +29,6 @@ export function isNativeApp(): boolean {
   return Capacitor.isNativePlatform()
 }
 
-/** Empty on the web (same-origin dev proxy); on mobile, the parent enters the LAN server URL. */
-export function getServerUrl(): string {
-  try {
-    return window.localStorage.getItem(SERVER_URL_KEY) ?? ''
-  } catch {
-    return ''
-  }
-}
-
-export function setServerUrl(url: string): void {
-  const clean = url.trim().replace(/\/+$/, '')
-  try {
-    if (clean) window.localStorage.setItem(SERVER_URL_KEY, clean)
-    else window.localStorage.removeItem(SERVER_URL_KEY)
-  } catch {
-    // Ignore storage errors.
-  }
-}
-
 export function getToken(): string | null {
   try {
     return window.localStorage.getItem(TOKEN_KEY)
@@ -66,7 +47,6 @@ export function setToken(token: string | null): void {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const base = getServerUrl().replace(/\/+$/, '')
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(init.headers as Record<string, string> | undefined),
@@ -76,13 +56,13 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   let res: Response
   try {
-    res = await fetch(`${base}${path}`, {
+    res = await fetch(`${API_BASE}${path}`, {
       ...init,
       credentials: 'include',
       headers,
     })
   } catch {
-    throw new ApiError(0, 'Cannot reach the learning server. Check the connection settings or Wi-Fi.')
+    throw new ApiError(0, 'Cannot reach the learning server. Check your connection and try again.')
   }
 
   let body: unknown = null
@@ -100,17 +80,6 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new ApiError(res.status, message)
   }
   return body as T
-}
-
-export async function checkServer(url?: string): Promise<void> {
-  const base = (url ?? getServerUrl()).replace(/\/+$/, '')
-  let res: Response
-  try {
-    res = await fetch(`${base}/api/health`, { cache: 'no-store' })
-  } catch {
-    throw new ApiError(0, 'Could not reach that server address. Check the URL and Wi-Fi.')
-  }
-  if (!res.ok) throw new ApiError(res.status, 'That address replied, but it is not the Tables Galaxy server.')
 }
 
 export const api = {

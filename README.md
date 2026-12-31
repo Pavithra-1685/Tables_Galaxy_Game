@@ -34,8 +34,8 @@ npm start
 ```
 
 Then open `http://localhost:3001` (the server serves both the API and the built `dist/`).
-It binds to all network interfaces by default and prints the Wi-Fi address to enter on
-a phone or tablet (for example `http://192.168.1.10:3001`). Set `HOST`, `PORT`,
+It binds to all network interfaces by default and prints the Wi-Fi address you can
+open on a phone or tablet (for example `http://192.168.1.10:3001`). Set `HOST`, `PORT`,
 `DB_PATH`, and `CORS_ORIGINS` as environment variables if needed.
 
 ## Mobile app (Android)
@@ -50,18 +50,23 @@ with an Android SDK platform.
 
 **Connect a phone on the same Wi-Fi**
 
-1. On the computer, start the server: `npm start` (or `npm run dev:lan` for hot reload).
-   Note the Wi-Fi address printed in the terminal, e.g. `http://10.0.0.5:3001`.
-2. In the app, open **Connection settings** on the sign-in screen, enter that address,
-   and tap **Save & test**. Both devices must be on the same Wi-Fi.
-3. Sign in or create a child account with a name and 4-digit PIN. Progress is saved on
-   the server under that account, so switching devices works with the same name and PIN.
+There is no server-address field in the app. Set the backend address once when building
+the web bundle (or leave it blank when the app is served by the same server):
+
+```powershell
+$env:VITE_API_URL = "http://10.0.0.5:3001"   # address printed by npm start
+npm run android:sync
+```
+
+On macOS/Linux: `VITE_API_URL=http://10.0.0.5:3001 npm run android:sync`.
+For phone browser testing without building the native app, run `npm run dev:lan` and
+open the printed network URL on the phone.
 
 **Build & install the APK**
 
 ```bash
 npm run assets          # regenerate the Pip icon and splash images (optional)
-npm run android:sync    # rebuild dist/ and copy web assets + config into android/
+npm run android:sync    # rebuild dist/ (using VITE_API_URL if set) and sync into android/
 npm run android:open    # open the Android project in Android Studio
 ```
 
