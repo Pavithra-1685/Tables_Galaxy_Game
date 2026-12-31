@@ -1,5 +1,4 @@
 import { useId } from 'react'
-import mascotUrl from '../assets/mascot.png'
 
 const NAVY = '#24344D'
 
@@ -67,33 +66,48 @@ export function PlanetMapArt() {
 }
 
 export function PracticeMathArt() {
-  const clipId = `practice-mochi-${useId().replace(/[:]/g, '')}`
+  const uid = useId().replace(/[:]/g, '')
+  const id = (name: string) => `math-${name}-${uid}`
+  const plus = 'M39 23h18q4 0 4 4v12q0 4 4 4h8q4 0 4 4v2q0 4-4 4h-8q-4 0-4 4v12q0 4-4 4H39q-4 0-4-4V57q0-4-4-4h-8q-4 0-4-4v-2q0-4 4-4h8q4 0 4-4V27q0-4 4-4z'
+
   return (
     <svg className="menu-btn-art" viewBox="0 0 96 96" aria-hidden="true" focusable="false">
       <defs>
-        <clipPath id={clipId}>
-          <circle cx="48" cy="50" r="23" />
-        </clipPath>
+        <linearGradient id={id('plus')} x1="0.15" y1="0" x2="0.85" y2="1">
+          <stop offset="0%" stopColor="#FFF4CE" />
+          <stop offset="48%" stopColor="#F3D084" />
+          <stop offset="100%" stopColor="#C9A04B" />
+        </linearGradient>
+        <linearGradient id={id('shine')} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#FFFDF8" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#FFFDF8" stopOpacity="0" />
+        </linearGradient>
       </defs>
       <circle cx="48" cy="48" r="42" fill="#E8F9F2" opacity="0.18" />
-      {/* Mochi portrait emblem */}
-      <circle cx="48" cy="50" r="24" fill="#FFFDF8" stroke={NAVY} strokeWidth="3" />
-      <image href={mascotUrl} x="24" y="26" width="48" height="48" preserveAspectRatio="xMidYMid slice" clipPath={`url(#${clipId})`} />
-      <circle cx="48" cy="50" r="24" fill="none" stroke={NAVY} strokeWidth="3" />
-      <circle cx="48" cy="50" r="30" fill="none" stroke="#C9A04B" strokeWidth="2.5" strokeDasharray="6 6" opacity="0.8" />
-      {/* Colourful floating math tokens */}
+      <circle cx="48" cy="48" r="32" fill="none" stroke="#C9A04B" strokeWidth="2.5" strokeDasharray="6 6" opacity="0.85" />
+
+      {/* Floating operation tokens: −, ×, ÷, = */}
       <g stroke={NAVY} strokeWidth="2">
-        <circle cx="18" cy="62" r="11" fill="#F7B7C8" />
-        <circle cx="78" cy="62" r="11" fill="#9BE0C4" />
-        <circle cx="24" cy="26" r="10" fill="#C9B6F2" />
-        <circle cx="73" cy="26" r="10" fill="#8FD3F4" />
+        <circle cx="16" cy="61" r="10.5" fill="#F7B7C8" />
+        <circle cx="80" cy="61" r="10.5" fill="#9BE0C4" />
+        <circle cx="22" cy="24" r="9.5" fill="#C9B6F2" />
+        <circle cx="74" cy="24" r="9.5" fill="#8FD3F4" />
       </g>
       <g stroke={NAVY} strokeWidth="2.4" strokeLinecap="round">
-        <path d="M13 62h10M18 57v10" />
-        <path d="M73 62h10" />
-        <path d="M19 21l10 10M29 21L19 31" />
-        <path d="M69 26h8" />
+        <path d="M11 61h10" />
+        <path d="M17 19l10 10M27 19L17 29" />
+        <path d="M75 56v10M70 61h10" />
+        <path d="M70 21h8M70 27h8" />
       </g>
+
+      {/* Dimensional golden plus — the hero maths symbol */}
+      <path d={plus} transform="translate(0 4)" fill="#9A7122" stroke={NAVY} strokeWidth="2.8" strokeLinejoin="round" />
+      <path d={plus} fill={`url(#${id('plus')})`} stroke={NAVY} strokeWidth="2.8" strokeLinejoin="round" />
+      <path d="M41 28h14M28 46v4" fill="none" stroke={`url(#${id('shine')})`} strokeWidth="3.4" strokeLinecap="round" />
+
+      {/* Twinkling star accents */}
+      <path className="art-twinkle" fill="#FFFDF8" d="M48 5l1.5 3.5L53 10l-3.5 1.5L48 15l-1.5-3.5L43 10l3.5-1.5z" />
+      <path className="art-twinkle art-twinkle-1" fill="#F6DD9E" d="M91 42l1.2 2.8L95 46l-2.8 1.2L91 50l-1.2-2.8L87 46l2.8-1.2z" />
     </svg>
   )
 }
