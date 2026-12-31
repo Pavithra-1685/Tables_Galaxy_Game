@@ -43,7 +43,7 @@ export default function App() {
     return (
       <div className="login-shell game-entry">
         <div className="card login-loading" role="status">
-          <Mascot mood="loading" message="Warming up the starship…" size="medium" showSpeech />
+          <Mascot mood="loading" message="Getting Mochi ready…" size="medium" showSpeech />
           <p>Getting your space account ready…</p>
         </div>
       </div>

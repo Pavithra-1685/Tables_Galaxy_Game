@@ -123,8 +123,7 @@ export function TrainerSetup({ onStart, onBack }: TrainerSetupProps) {
           <span className="eyebrow">Free practice</span>
           <h2>Train any numbers</h2>
           <p className="muted">
-            Choose an operation and type any two numbers. Pip will drill that fact and
-            nearby ones, remembering every answer for parents and teachers.
+            Choose an operation and type any two numbers. Mochi will drill that fact and nearby ones.
           </p>
         </div>
         <button type="button" className="btn btn-ghost" onClick={onBack}>

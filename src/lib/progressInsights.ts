@@ -51,7 +51,7 @@ export function homeInsights(state: LearningState) {
   const challenge: DailyChallenge = trickyFacts.length >= 2
     ? {
         title: 'Star rescue mission',
-        detail: `Revisit ${trickyFacts.length} tricky ${trickyFacts.length === 1 ? 'fact' : 'facts'} with Pip: ${trickyFacts.map((f) => f.label).join(', ')}`,
+        detail: `Revisit ${trickyFacts.length} tricky ${trickyFacts.length === 1 ? 'fact' : 'facts'} with Mochi: ${trickyFacts.map((f) => f.label).join(', ')}`,
         kind: 'practice',
         levelId: null,
         badge: `${trickyFacts.length} to rescue`,

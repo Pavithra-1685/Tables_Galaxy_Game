@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Mascot, type MascotMood } from './Mascot'
-import { PlanetArt } from './PlanetArt'
-import { RocketArt } from './RocketArt'
 import { planetTheme } from '../lib/planetThemes'
 import {
   FAMILIAR_LEVELS,
@@ -275,9 +273,6 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
         >
           <div className="progress-fill" style={{ width: `${progressPercent}%` }} />
         </div>
-        <span className="rocket-holder" style={{ left: `${Math.min(94, Math.max(3, progressPercent))}%` }}>
-          <RocketArt />
-        </span>
       </div>
 
       <div className="game-stage">
@@ -290,16 +285,7 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
 
         <div className="game-question-area">
           <section className="card question-card" aria-live="polite">
-            <div className="question-banner" aria-hidden="true">
-              {planet !== null && <PlanetArt index={planet} className="question-scene-art" />}
-              <span className="question-banner-label">{theme ? theme.world : 'Free practice'}</span>
-              <span className="question-banner-stars">✦ ✦ ✦</span>
-            </div>
-
             <div className="question-body" key={question.id}>
-              {showFeedback && answeredCorrectly && (
-                <span className="star-burst" aria-hidden="true">+1 ★</span>
-              )}
               <span className={`reason-badge reason-${question.reason}`}>
                 {REASON_LABELS[question.reason]}
               </span>
@@ -368,7 +354,7 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
             {!showFeedback && (
               <div className="hint-area">
                 <button type="button" className="btn btn-small btn-ghost hint-btn" onClick={toggleHint}>
-                  {showHint ? 'Hide hint' : 'Ask Pip for a hint'}
+                  {showHint ? 'Hide hint' : 'Ask Mochi for a hint'}
                 </button>
                 {showHint && (
                   <div className="hint-box">
@@ -383,7 +369,6 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
                 className={`feedback-banner ${answeredCorrectly ? 'feedback-good' : 'feedback-try'}`}
                 role="status"
               >
-                <span className="feedback-spark" aria-hidden="true">{answeredCorrectly ? '★ ✦ ★' : '✦'}</span>
                 <div>
                   <strong>
                     {answeredCorrectly ? 'Brilliant! ' : 'Almost! '}
@@ -392,7 +377,7 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
                     <span>{formatFact(question.op, question.a, question.b)} = {question.answer}</span>
                   ) : (
                     <span>
-                      {formatFact(question.op, question.a, question.b)} = <strong>{question.answer}</strong> — Pip will ask this again soon
+                      {formatFact(question.op, question.a, question.b)} = <strong>{question.answer}</strong> — Mochi will ask this again soon
                     </span>
                   )}
                 </div>

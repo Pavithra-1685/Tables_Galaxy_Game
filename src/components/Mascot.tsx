@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { OwlArt } from './OwlArt'
+import { CatArt } from './CatArt'
 import { playSound } from '../lib/sound'
 import { speak } from '../lib/speech'
 
@@ -41,7 +41,7 @@ export function Mascot({
     speak(onTapMessage)
     onTap?.()
     setTapped(true)
-    window.setTimeout(() => setTapped(false), 650)
+    window.setTimeout(() => setTapped(false), 350)
   }
 
   return (
@@ -55,14 +55,10 @@ export function Mascot({
         type="button"
         className={`mascot-stage mood-${mood} ${tapped ? 'is-tapped' : ''}`}
         onClick={handleTap}
-        aria-label={`Pip the owl says: ${message}. Tap to hear encouragement.`}
-        title="Tap Pip!"
+        aria-label={`Mochi the space cat says: ${message}. Tap to hear encouragement.`}
+        title="Tap Mochi"
       >
-        <span className="orbit-ring" aria-hidden="true" />
-        <span className="sparkle sparkle-1" aria-hidden="true">✦</span>
-        <span className="sparkle sparkle-2" aria-hidden="true">✦</span>
-        <OwlArt mood={mood} />
-        <span className="mascot-hint">Tap Pip!</span>
+        <CatArt mood={mood} />
       </button>
     </div>
   )

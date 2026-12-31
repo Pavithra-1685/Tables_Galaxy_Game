@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { GalaxyBackdrop, RocketArt } from './GalaxyBackdrop'
+import { GalaxyBackdrop } from './GalaxyBackdrop'
 import { Mascot, type MascotMood } from './Mascot'
-import { OwlArt } from './OwlArt'
+import { CatArt } from './CatArt'
 import { ApiError } from '../lib/api'
 import { playSound } from '../lib/sound'
 
@@ -123,7 +123,7 @@ export function LoginView({ soundOn, onToggleSound, onSignUp, onLogIn, success =
     return () => window.removeEventListener('keydown', onKeyDown)
   })
 
-  const pipMood: MascotMood = success
+  const mascotMood: MascotMood = success
     ? 'success'
     : busy
       ? 'loading'
@@ -137,7 +137,7 @@ export function LoginView({ soundOn, onToggleSound, onSignUp, onLogIn, success =
               ? 'signin'
               : 'welcome'
 
-  const pipMessage = success
+  const mascotMessage = success
     ? 'Yay! Your adventure is waiting!'
     : busy
       ? 'Getting your spaceship ready!'
@@ -169,12 +169,9 @@ export function LoginView({ soundOn, onToggleSound, onSignUp, onLogIn, success =
       <div className="login-topbar">
         <div className="brand">
           <span className="brand-avatar" aria-hidden="true">
-            <OwlArt mood="welcome" />
+            <CatArt mood="welcome" />
           </span>
-          <div>
-            <h1>Tables Galaxy</h1>
-            <p className="brand-tagline">Pip’s planet adventure</p>
-          </div>
+          <h1>Tables Galaxy</h1>
         </div>
         <button
           type="button"
@@ -191,22 +188,10 @@ export function LoginView({ soundOn, onToggleSound, onSignUp, onLogIn, success =
       <div className="login-layout">
         <div className={`card login-card game-entry-card ${success ? 'is-success' : ''}`}>
           <div className="entry-stage">
-            <span className="entry-stage-halo" aria-hidden="true" />
-            <span className="entry-orbitPlanet" aria-hidden="true">
-              <svg viewBox="0 0 70 70" focusable="false">
-                <ellipse cx="35" cy="35" rx="32" ry="11" fill="none" stroke="#C9A04B" strokeWidth="3" transform="rotate(-20 35 35)" />
-                <circle cx="35" cy="35" r="19" fill="#F7B7C8" stroke="#24344D" strokeWidth="2.5" />
-                <path d="M20 30q15-9 30 2" fill="none" stroke="#FFF1F5" strokeWidth="4" strokeLinecap="round" />
-              </svg>
-            </span>
-            <span className="entry-rocket" aria-hidden="true"><RocketArt /></span>
-            <span className="entry-sparkle entry-sparkle-1" aria-hidden="true">✦</span>
-            <span className="entry-sparkle entry-sparkle-2" aria-hidden="true">★</span>
-            <Mascot mood={pipMood} message={pipMessage} size="large" onTapMessage={tapMessage} />
+            <Mascot mood={mascotMood} message={mascotMessage} size="medium" onTapMessage={tapMessage} />
           </div>
 
           <div className="login-modes" role="tablist" aria-label="Account options">
-            <span className={`login-modes-thumb ${mode === 'signup' ? 'is-right' : ''}`} aria-hidden="true" />
             <button
               type="button"
               role="tab"
@@ -215,7 +200,7 @@ export function LoginView({ soundOn, onToggleSound, onSignUp, onLogIn, success =
               disabled={locked}
               onClick={() => switchMode('login')}
             >
-              <span aria-hidden="true">✦</span> Sign in
+              Sign in
             </button>
             <button
               type="button"
@@ -225,7 +210,7 @@ export function LoginView({ soundOn, onToggleSound, onSignUp, onLogIn, success =
               disabled={locked}
               onClick={() => switchMode('signup')}
             >
-              <span aria-hidden="true">✦</span> Create account
+              Create account
             </button>
           </div>
 
@@ -233,8 +218,7 @@ export function LoginView({ soundOn, onToggleSound, onSignUp, onLogIn, success =
             <label className="login-label" htmlFor="student-name">
               Your explorer name
             </label>
-            <div className={`login-name-wrap ${name.length > 0 ? 'has-value' : ''}`}>
-              <span className="login-name-icon" aria-hidden="true">✦</span>
+            <div className="login-name-wrap">
               <input
                 id="student-name"
                 ref={nameInput}

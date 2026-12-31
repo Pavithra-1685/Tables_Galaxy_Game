@@ -20,9 +20,9 @@ interface ResultViewProps {
 
 const MESSAGES = [
   'Keep trying — every level makes you stronger!',
-  'Nice work! Pip is proud of you!',
+  'Nice work! Mochi is proud of you!',
   'Great job! You unlocked the next stop!',
-  'Superstar! Pip says you are a math hero!',
+  'Superstar! Mochi says you are a math hero!',
 ]
 
 export function ResultView({ result, nextLevelId, onNextLevel, onRetry, onHome }: ResultViewProps) {
@@ -43,11 +43,6 @@ export function ResultView({ result, nextLevelId, onNextLevel, onRetry, onHome }
   return (
     <div className="view result-view">
       <section className="card result-hero">
-        <div className="confetti" aria-hidden="true">
-          {Array.from({ length: 14 }, (_, i) => (
-            <span key={i} className={`confetti-piece confetti-${i % 4}`} style={{ '--i': i } as CSSProperties} />
-          ))}
-        </div>
         <div className="result-badge-row">
           <span className="eyebrow">{level ? 'Level complete' : 'Training complete'}</span>
           {level && <span className="result-level-badge">★ Level {result.levelId} cleared</span>}

@@ -185,7 +185,7 @@ export function AnalyticsView({ state, onReset }: AnalyticsViewProps) {
               <p className="empty-note">
                 {analytics.totals.answered > 0
                   ? 'Nothing tricky right now. Play more levels to meet new facts!'
-                  : 'Answer a few questions and Pip will spot any facts that need extra practice.'}
+                  : 'Answer a few questions and Mochi will spot any facts that need extra practice.'}
               </p>
             </div>
           ) : (
@@ -258,7 +258,7 @@ export function AnalyticsView({ state, onReset }: AnalyticsViewProps) {
         <div className="section-head">
           <div>
             <span className="eyebrow">Saved memory</span>
-            <h3 id="facts-title">Every fact Pip remembers</h3>
+            <h3 id="facts-title">Every fact Mochi remembers</h3>
             <p className="muted">
               A simple record of each math fact answered in this student account.
             </p>

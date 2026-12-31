@@ -1,4 +1,4 @@
-import { OwlArt } from './OwlArt'
+import { CatArt } from './CatArt'
 
 export type AppTab = 'play' | 'analytics'
 
@@ -35,11 +35,10 @@ export function Header({
         )}
         <div className="brand">
           <span className="brand-avatar" aria-hidden="true">
-            <OwlArt mood="idle" />
+            <CatArt mood="idle" />
           </span>
           <div className="brand-text">
             <h1>Tables Galaxy</h1>
-            <p className="brand-tagline">Pip’s planet adventure</p>
           </div>
         </div>
       </div>
@@ -51,7 +50,7 @@ export function Header({
             aria-current={activeTab === 'play' ? 'page' : undefined}
             onClick={() => onTabChange('play')}
           >
-            <span aria-hidden="true">✦</span> Game
+            Game
           </button>
           <button
             type="button"
@@ -59,7 +58,7 @@ export function Header({
             aria-current={activeTab === 'analytics' ? 'page' : undefined}
             onClick={() => onTabChange('analytics')}
           >
-            <span aria-hidden="true">◎</span> Analytics
+            Analytics
           </button>
         </nav>
         <button
