@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: tables-galaxy
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: node server/index.ts
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: HOST
+        value: "0.0.0.0"
+      - key: DB_PATH
+        value: /var/data/tables-galaxy.db
+    disk:
+      name: tables-galaxy-data
+      mountPath: /var/data
+      sizeGB: 1

@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
   "scripts": {
     "dev": "concurrently -k -n server,web -c blue,yellow \"npm run dev:server\" \"npm run dev:web\"",
     "dev:server": "node --watch server/index.ts",

@@ -85,6 +85,36 @@ native app stores its token in the WebView's own storage and sends it on every r
 all progress reads/writes remain scoped to the authenticated student. CORS allows the
 app's origin by default, or a comma-separated allowlist via `CORS_ORIGINS`.
 
+## Deploy
+
+This app needs a **long-running Node server** and a **persistent disk** for the SQLite
+database (`DB_PATH`). It is not a static-only site.
+
+**Render (blueprint)**
+
+1. Push this repo to GitHub (already set up).
+2. In Render, create a new **Blueprint** and select this repo. `render.yaml` configures
+   the build (`npm ci && npm run build`), start (`node server/index.ts`), health check,
+   and a persistent disk for `tables-galaxy.db`.
+3. Use a plan that supports persistent disks (Render free web services do not keep disk
+   data across deploys/restarts).
+
+**Docker**
+
+```bash
+docker build -t tables-galaxy .
+docker run -p 3001:3001 -v tables-galaxy-data:/data tables-galaxy
+```
+
+Open `http://localhost:3001`. The SQLite database is stored in the `/data` volume.
+
+**Any Node host** (Railway/Fly/VM)
+
+- Runtime: Node 22.18+ / 24+.
+- Build: `npm ci && npm run build`
+- Start: `node server/index.ts`
+- Set `HOST=0.0.0.0`, `PORT` (platform-provided), and `DB_PATH` to a persistent path.
+
 ## Scripts
 
 | Script | Description |
