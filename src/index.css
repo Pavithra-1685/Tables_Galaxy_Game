@@ -18,8 +18,11 @@
 
 * { box-sizing: border-box; }
 
+html { -webkit-text-size-adjust: 100%; }
+
 body {
   margin: 0;
+  overflow-x: clip;
   min-height: 100vh;
   font-family: 'Nunito', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
   color: var(--navy);
@@ -50,15 +53,18 @@ button { font: inherit; cursor: pointer; }
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 26px;
+  flex-wrap: wrap;
 }
 
 .header-left, .header-right, .brand {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
 }
 
-.header-right { gap: 10px; }
+.header-left { flex: 1 1 220px; }
+.header-right { gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 
 .brand-avatar {
   width: 50px;
@@ -75,7 +81,7 @@ button { font: inherit; cursor: pointer; }
 .brand-avatar .owl-art { width: 48px; height: 48px; animation: none; }
 .brand-avatar .owl-sparkles { display: none; }
 
-.brand h1 { font-size: 23px; letter-spacing: -0.02em; }
+.brand h1 { font-size: 23px; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .brand-tagline { font-size: 13px; color: var(--slate); font-weight: 700; }
 
 .star-counter {
@@ -108,6 +114,8 @@ button { font: inherit; cursor: pointer; }
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: 24px;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .view {
@@ -163,6 +171,8 @@ button { font: inherit; cursor: pointer; }
   background: var(--cream-soft);
   box-shadow: 0 4px 0 var(--navy);
   transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--navy); }
@@ -353,7 +363,7 @@ button { font: inherit; cursor: pointer; }
   flex-wrap: wrap;
   background: linear-gradient(120deg, var(--cream-soft) 45%, var(--gold-soft) 100%);
 }
-.map-hero { justify-content: center; padding: 40px 36px; }
+.map-hero { justify-content: center; padding: 32px 24px; }
 .map-hero .mascot-widget { flex: 0 1 280px; }
 .hero-copy { flex: 1 1 380px; max-width: 520px; }
 .hero-copy h2 { font-size: 32px; margin-bottom: 10px; }
@@ -401,6 +411,8 @@ button { font: inherit; cursor: pointer; }
 
 .planet-badge {
   flex: 0 0 150px;
+  width: 150px;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -423,12 +435,14 @@ button { font: inherit; cursor: pointer; }
 
 .level-chain {
   position: relative;
-  flex: 1;
+  flex: 1 1 260px;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-around;
   gap: 8px;
   padding: 14px 6px;
+  flex-wrap: wrap;
 }
 .level-chain::before {
   content: '';
@@ -454,12 +468,14 @@ button { font: inherit; cursor: pointer; }
   justify-content: center;
   width: 62px;
   height: 62px;
+  min-width: 62px;
   border-radius: 50%;
   border: 3px solid var(--navy);
   background: var(--cream-soft);
   color: var(--navy);
   box-shadow: 0 4px 0 rgba(31, 48, 75, 0.2);
   transition: transform 140ms ease, background 140ms ease;
+  touch-action: manipulation;
 }
 .level-node:nth-child(even) { transform: translateY(-10px); }
 .level-node:nth-child(odd) { transform: translateY(10px); }
@@ -688,6 +704,8 @@ button { font: inherit; cursor: pointer; }
   font-weight: 900;
   box-shadow: 0 4px 0 var(--navy);
   transition: transform 110ms ease, background 110ms ease, box-shadow 110ms ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 .key-btn:hover:not(:disabled) {
   background: var(--gold-soft);
@@ -803,21 +821,7 @@ button { font: inherit; cursor: pointer; }
 .review-given { margin-left: auto; font-size: 14px; font-weight: 800; color: var(--slate); }
 .empty-note { color: var(--slate); font-weight: 700; }
 
-@media (max-width: 720px) {
-  .app-shell { padding: 14px 14px 40px; }
-  .card { padding: 18px; }
-  .hero { gap: 20px; }
-  .home-hero { padding: 28px 20px; }
-  .hero .mascot-widget, .learn-view .mascot-widget { margin: 0 auto; }
-  .brand-tagline { display: none; }
-  .game-stage { flex-direction: column; align-items: stretch; }
-  .game-stage .mascot-widget { margin: 0 auto; }
-  .keypad { gap: 8px; }
-  .key-btn { min-height: 58px; font-size: 24px; }
-  .feedback-banner { flex-direction: column; align-items: stretch; }
-  .review-given { margin-left: 0; }
-  .review-item { flex-wrap: wrap; gap: 8px; }
-}
+
 
 /* Tab navigation */
 .tab-nav {
@@ -1018,14 +1022,6 @@ button { font: inherit; cursor: pointer; }
 .status-mastered { background: var(--navy); color: var(--cream-soft); }
 .show-more { margin-top: 14px; }
 
-@media (max-width: 720px) {
-  .header-right { gap: 6px; }
-  .brand h1 { font-size: 18px; }
-  .tab-nav button { padding: 6px 9px; font-size: 12px; }
-  .forecast-grid, .mission-preview-grid { grid-template-columns: 1fr; }
-  .calendar-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
 /* Student accounts & sign-in */
 .account-chip {
   display: inline-flex;
@@ -1037,6 +1033,7 @@ button { font: inherit; cursor: pointer; }
   border: 2.5px solid var(--navy);
   box-shadow: 0 3px 0 var(--navy);
   max-width: 210px;
+  min-width: 0;
 }
 .account-name {
   font-size: 13px;
@@ -1066,13 +1063,6 @@ button { font: inherit; cursor: pointer; }
   margin: 0 auto;
   padding: calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right))
     calc(60px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
-}
-.login-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 26px;
 }
 .login-layout {
   display: flex;
@@ -1187,6 +1177,7 @@ button { font: inherit; cursor: pointer; }
 }
 .login-submit {
   min-width: 170px;
+  max-width: 100%;
 }
 .login-card .keypad {
   margin: 0 auto;
@@ -1202,33 +1193,121 @@ button { font: inherit; cursor: pointer; }
   text-align: center;
   font-weight: 800;
 }
+
+/* Mobile / small screens */
+@media (max-width: 720px) {
+  .app-shell {
+    padding: calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right))
+      calc(40px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+  }
+  .login-shell {
+    padding: calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right))
+      calc(40px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+  }
+  .login-topbar { gap: 10px; margin-bottom: 18px; }
+  .app-header { gap: 10px; margin-bottom: 18px; }
+  .header-left { flex: 0 0 100%; min-width: 100%; }
+  .header-right { flex: 0 0 100%; min-width: 100%; gap: 8px; justify-content: flex-start; }
+  .brand h1 { font-size: 20px; }
+  .brand-tagline { display: none; }
+  .tab-nav { order: 5; flex: 0 0 100%; width: 100%; }
+  .tab-nav button { flex: 1; padding: 9px 8px; font-size: 13px; text-align: center; }
+  .star-counter { padding: 7px 12px; font-size: 16px; margin-left: auto; }
+  .account-chip { flex: 1 1 auto; max-width: none; justify-content: space-between; }
+
+  .card { padding: 18px; }
+  .hero { gap: 20px; }
+  .home-hero, .map-hero { padding: 24px 18px; }
+  .hero .mascot-widget, .learn-view .mascot-widget, .trainer-layout .mascot-widget { margin: 0 auto; }
+  .planet-hero { flex-direction: column; align-items: flex-start; }
+
+  .planet-row,
+  .planet-row.planet-row-reverse { flex-direction: column; align-items: stretch; gap: 10px; }
+  .planet-badge { width: 100%; flex: none; flex-direction: row; justify-content: center; gap: 10px; padding: 10px 14px; }
+  .planet-badge .planet-name { font-size: 15px; }
+  .planet-badge .planet-op { display: none; }
+  .planet-badge .planet-stars { font-size: 13px; }
+  .level-chain { width: 100%; justify-content: center; gap: 6px; padding: 8px 4px 4px; flex-wrap: nowrap; }
+  .level-chain::before { display: none; }
+  .level-node {
+    width: clamp(42px, 13vw, 62px);
+    height: clamp(42px, 13vw, 62px);
+    min-width: 0;
+    flex: 0 0 auto;
+  }
+  .level-number { font-size: clamp(15px, 4.5vw, 20px); }
+  .level-node-stars { font-size: 9px; letter-spacing: -1px; }
+  .level-node:nth-child(even),
+  .level-node:nth-child(odd) { transform: none; }
+  .level-unlocked:hover { transform: scale(1.06); }
+  .level-current { animation: node-pulse 1.8s ease-in-out infinite; }
+
+  .game-stage { flex-direction: column; align-items: stretch; }
+  .game-stage .mascot-widget { margin: 0 auto; }
+  .question-equation { font-size: clamp(34px, 10vw, 56px); gap: 10px; }
+  .answer-display { min-width: 0; width: min(220px, 100%); }
+  .keypad { gap: 8px; max-width: 100%; }
+  .key-btn { min-height: 58px; font-size: 24px; }
+  .feedback-banner { flex-direction: column; align-items: stretch; }
+  .review-given { margin-left: 0; }
+  .review-item { flex-wrap: wrap; gap: 8px; }
+
+  .trainer-layout { flex-direction: column; }
+  .trainer-content { flex-basis: auto; width: 100%; }
+  .trainer-inputs { gap: 10px; }
+  .trainer-inputs input { width: 100px; }
+  .op-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .forecast-grid, .mission-preview-grid { grid-template-columns: 1fr; }
+  .calendar-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .recent-row { grid-template-columns: 52px 1fr auto; }
+  .recent-stars { grid-column: 2 / -1; }
+  .pin-slots { grid-template-columns: repeat(4, minmax(44px, 56px)); }
+}
+
 @media (max-width: 520px) {
   .app-shell, .login-shell {
     padding: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right))
-      calc(40px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+      calc(36px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
   }
-  .app-header, .login-topbar { margin-bottom: 14px; }
   .brand-avatar { width: 42px; height: 42px; }
   .brand-avatar .owl-art { width: 40px; height: 40px; }
   .brand h1 { font-size: 18px; }
-  .brand-tagline { font-size: 11px; }
-  .header-right { width: 100%; justify-content: space-between; flex-wrap: wrap; }
-  .tab-nav { flex: 1; }
-  .tab-nav button { flex: 1; padding: 8px 6px; font-size: 13px; }
-  .star-counter { padding: 6px 12px; font-size: 16px; }
-  .account-chip { max-width: none; }
-  .card { padding: 16px; border-radius: 18px; }
-  .login-name { font-size: 16px; }
-  .pin-slots { grid-template-columns: repeat(4, 44px); gap: 8px; }
-  .pin-slot { height: 44px; }
-  .login-card .keypad { max-width: 320px; }
-  .key-btn { min-height: 56px; font-size: 24px; }
-}
+  .brand-tagline { display: none; }
+  .header-right { gap: 6px; }
+  .tab-nav button { padding: 9px 6px; font-size: 13px; }
+  .account-chip { padding: 5px 8px 5px 10px; }
+  .star-counter { margin-left: auto; }
+  .card { padding: 14px; border-radius: 18px; }
+  .map-hero { padding: 20px 14px; }
+  .planet-row { padding: 12px 10px; }
+  .hero-copy h2 { font-size: 28px; }
+  .start-button { max-width: none; }
+  .home-links { flex-direction: column; }
+  .home-links .btn { width: 100%; }
 
-@media (max-width: 720px) {
-  .account-chip { max-width: 150px; }
-  .header-right { flex-wrap: wrap; justify-content: flex-end; }
-  .pin-slots { grid-template-columns: repeat(4, 46px); }
+  .level-chain { gap: 5px; padding: 8px 2px 4px; }
+
+  .question-equation { font-size: clamp(30px, 9.5vw, 46px); gap: 8px; flex-wrap: wrap; }
+  .question-card { padding: 16px 12px; }
+  .key-btn { min-height: 54px; font-size: 22px; border-radius: 14px; }
+  .keypad { gap: 7px; }
+
+  .login-name { font-size: 16px; }
+  .pin-slots { grid-template-columns: repeat(4, minmax(40px, 52px)); gap: 8px; }
+  .pin-slot { height: 46px; font-size: 24px; }
+  .login-card .keypad { max-width: 100%; }
+  .login-submit { width: 100%; }
+  .login-actions { flex-direction: column; }
+  .login-actions .btn { width: 100%; }
+
+  .op-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .op-btn { padding: 10px 8px; font-size: 14px; }
+  .trainer-inputs input { width: 92px; font-size: 20px; }
+  .cta-row { flex-direction: column; align-items: stretch; }
+  .cta-row .btn { width: 100%; justify-content: center; }
+  .result-stats { grid-template-columns: 1fr; }
+  .data-table th, .data-table td { padding: 8px 8px; font-size: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1238,3 +1317,4 @@ button { font: inherit; cursor: pointer; }
     transition-duration: 0.01ms !important;
   }
 }
+
