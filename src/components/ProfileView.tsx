@@ -1,6 +1,5 @@
 ﻿import { CatArt } from './CatArt'
 import { PracticeMathArt } from './GameButtonArt'
-import { Mascot } from './Mascot'
 import { TOTAL_LEVELS } from '../lib/adventure'
 import { homeInsights } from '../lib/progressInsights'
 import type { LearningState } from '../types'
@@ -29,12 +28,6 @@ export function ProfileView({ name, state, onPractice }: ProfileViewProps) {
           <span className="eyebrow">✦ SPACE EXPLORER CARD ✦</span>
           <h2 id="character-title">{name}</h2>
           <p className="muted">Currently exploring {insights.theme.name}</p>
-          <Mascot
-            mood="happy"
-            message="Ready to practise your maths?"
-            size="small"
-            onTapMessage="Practice makes you stronger!"
-          />
         </div>
       </section>
 
