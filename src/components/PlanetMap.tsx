@@ -28,7 +28,7 @@ export function PlanetMap({ state, onPlayLevel, onOpenTrainer, onOpenAnalytics }
           mood="idle"
           message="Hi, I’m Pip! Let’s hop from planet to planet!"
           size="large"
-          onTapMessage="Tap a glowing level to fly there! 🚀"
+          onTapMessage="Tap a glowing level to fly there!"
         />
         <div className="hero-copy">
           <span className="eyebrow">Planet-to-planet adventure</span>
@@ -42,14 +42,14 @@ export function PlanetMap({ state, onPlayLevel, onOpenTrainer, onOpenAnalytics }
             className="btn btn-primary btn-large start-button"
             onClick={() => onPlayLevel(nextLevel)}
           >
-            🚀 Play Level {nextLevel}
+            Play Level {nextLevel}
           </button>
           <div className="home-links">
             <button type="button" className="btn btn-ghost" onClick={onOpenTrainer}>
-              🎯 Train any numbers
+              Train any numbers
             </button>
             <button type="button" className="btn btn-ghost" onClick={onOpenAnalytics}>
-              📊 For parents & teachers
+              For parents & teachers
             </button>
           </div>
           {(state.sessions.length > 0 || totalStars > 0) && (

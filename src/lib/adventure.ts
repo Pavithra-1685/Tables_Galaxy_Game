@@ -397,11 +397,11 @@ export function selectNextQuestion(
 export function questionCue(q: Question): string {
   const label = formatFact(q.op, q.a, q.b)
   switch (q.reason) {
-    case 'new': return `🌟 New fact: ${label}`
-    case 'weak': return `💪 Let's strengthen ${label}`
-    case 'due': return `⏰ Time to review ${label}`
-    case 'retry': return `🔁 Quick retry: ${label}`
-    case 'reinforce': return `⭐ Keep ${label} sharp`
+    case 'new': return `New fact: ${label}`
+    case 'weak': return `Let's strengthen ${label}`
+    case 'due': return `Time to review ${label}`
+    case 'retry': return `Quick retry: ${label}`
+    case 'reinforce': return `Keep ${label} sharp`
   }
 }
 

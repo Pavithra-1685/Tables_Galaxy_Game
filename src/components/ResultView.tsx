@@ -18,10 +18,10 @@ interface ResultViewProps {
 }
 
 const MESSAGES = [
-  'Keep trying — every level makes you stronger! 💪',
-  'Nice work! Pip is proud of you! 🌟',
-  'Great job! You unlocked the next stop! ⭐',
-  'Superstar! Pip says you are a math hero! 🏆',
+  'Keep trying — every level makes you stronger!',
+  'Nice work! Pip is proud of you!',
+  'Great job! You unlocked the next stop!',
+  'Superstar! Pip says you are a math hero!',
 ]
 
 export function ResultView({ result, nextLevelId, onNextLevel, onRetry, onHome }: ResultViewProps) {
@@ -32,8 +32,8 @@ export function ResultView({ result, nextLevelId, onNextLevel, onRetry, onHome }
   const level = result.levelId !== null ? levelSpec(result.levelId) : null
   const planet = level ? PLANETS[level.planet] : null
   const title = level
-    ? `${planet?.icon ?? '🪐'} ${level.name}`
-    : '🎯 Any-numbers training'
+    ? `${planet?.icon ?? ''} ${level.name}`
+    : 'Any-numbers training'
   const unfamiliarCount = result.answers.filter((a) =>
     ['unseen', 'unfamiliar', 'learning'].includes(a.familiarityAtAsk),
   ).length
@@ -67,12 +67,12 @@ export function ResultView({ result, nextLevelId, onNextLevel, onRetry, onHome }
         )}
         {result.stars >= 1 && nextLevelId !== null && nextLevelId <= TOTAL_LEVELS && (
           <p className="adaptive-note">
-            🔓 Level {nextLevelId} is now unlocked!
+            Level {nextLevelId} is now unlocked!
             {(nextLevelId - 1) % LEVELS_PER_PLANET === 0 && ' New planet ahead!'}
           </p>
         )}
         <p className="adaptive-note">
-          🧠 {unfamiliarCount} of {result.total} questions focused on new or tricky facts
+          {unfamiliarCount} of {result.total} questions focused on new or tricky facts
         </p>
 
         <div className="result-stats">
@@ -97,11 +97,11 @@ export function ResultView({ result, nextLevelId, onNextLevel, onRetry, onHome }
               className="btn btn-primary btn-large"
               onClick={() => onNextLevel(nextLevelId)}
             >
-              🚀 Next level →
+              Next level →
             </button>
           )}
           <button type="button" className="btn btn-primary" onClick={onRetry}>
-            🔁 Play again
+            Play again
           </button>
           <button type="button" className="btn btn-ghost" onClick={onHome}>
             Back to map
@@ -127,7 +127,7 @@ export function ResultView({ result, nextLevelId, onNextLevel, onRetry, onHome }
         </div>
 
         {reviewed.length === 0 ? (
-          <p className="empty-note">No mistakes — amazing work! 🎉</p>
+          <p className="empty-note">No mistakes — amazing work!</p>
         ) : (
           <ul className="review-list">
             {reviewed.map(({ question, given, correct }) => (

@@ -123,7 +123,7 @@ export function TrainerSetup({ onStart, onBack }: TrainerSetupProps) {
       </div>
 
       <div className="trainer-layout">
-        <Mascot mood="idle" message={message} size="medium" onTapMessage="Any numbers are welcome! ✨" />
+        <Mascot mood="idle" message={message} size="medium" onTapMessage="Any numbers are welcome!" />
         <div className="trainer-content">
           <section className="card">
             <h3>1. Pick an operation</h3>
@@ -177,10 +177,10 @@ export function TrainerSetup({ onStart, onBack }: TrainerSetupProps) {
             {error && <p className="input-error" role="alert">{error}</p>}
             <div className="cta-row trainer-actions">
               <button type="button" className="btn btn-primary btn-large" onClick={submit}>
-                🚀 Start training
+                Start training
               </button>
               <button type="button" className="btn btn-ghost" onClick={surprise}>
-                🎲 Surprise me
+                Surprise me
               </button>
             </div>
           </section>

@@ -47,7 +47,7 @@ export function Header({
             aria-current={activeTab === 'play' ? 'page' : undefined}
             onClick={() => onTabChange('play')}
           >
-            🎮 Game
+            Game
           </button>
           <button
             type="button"
@@ -55,7 +55,7 @@ export function Header({
             aria-current={activeTab === 'analytics' ? 'page' : undefined}
             onClick={() => onTabChange('analytics')}
           >
-            📊 Analytics
+            Analytics
           </button>
         </nav>
         <button

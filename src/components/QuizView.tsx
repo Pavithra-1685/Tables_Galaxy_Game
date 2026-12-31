@@ -4,6 +4,7 @@ import { RocketArt } from './RocketArt'
 import {
   FAMILIAR_LEVELS,
   OP_SYMBOL,
+  PLANETS,
   REASON_LABELS,
   factKey,
   formatFact,
@@ -22,7 +23,7 @@ import { playSound } from '../lib/sound'
 import { isSpeechAvailable, speak, speakSymbol } from '../lib/speech'
 import type { AnswerRecord, FactMemory, Question, SessionConfig, SessionResult } from '../types'
 
-const CHEERS = ['Brilliant! 🎉', 'Spot on! ⭐', 'Super flying! 🚀', 'You got it! ✨']
+const CHEERS = ['Brilliant!', 'Spot on!', 'Super flying!', 'You got it!']
 const MAX_DIGITS = 5
 
 interface SessionLive {
@@ -240,12 +241,12 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
           ← Quit
         </button>
         <span className="eyebrow">
-          {planet !== null ? `${['🍬', '🫧', '🧁', '🍮', '🌙', '🍓', '☄️', '⭐'][planet]} ` : '🎯 '}
+          {planet !== null ? `${PLANETS[planet].icon} ` : ''}
           {levelTitle}
         </span>
         <div className="session-stats">
           <span className="pill">★ {correctSoFar}</span>
-          {streak >= 2 && <span className="pill pill-streak">🔥 {streak} in a row</span>}
+          {streak >= 2 && <span className="pill pill-streak">{streak} in a row</span>}
           <span className="pill pill-neutral">
             {questionNumber} / {config.count}
           </span>
@@ -273,7 +274,7 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
           mood={mood}
           message={message}
           size="small"
-          onTapMessage="You can do it! Keep flying! 🚀"
+          onTapMessage="You can do it! Keep flying!"
         />
 
         <div className="game-question-area">
@@ -297,7 +298,7 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
                 className="btn btn-small btn-ghost"
                 onClick={() => speak(speakSymbol(OP_SYMBOL[question.op], question.a, question.b))}
               >
-                🔊 Hear question
+                Hear question
               </button>
             )}
 
@@ -348,7 +349,7 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
             {!showFeedback && (
               <div className="hint-area">
                 <button type="button" className="btn btn-small btn-ghost" onClick={toggleHint}>
-                  {showHint ? 'Hide hint' : '💡 Ask Pip for a hint'}
+                  {showHint ? 'Hide hint' : 'Ask Pip for a hint'}
                 </button>
                 {showHint && (
                   <div className="hint-box">
@@ -365,7 +366,7 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
               >
                 <div>
                   <strong>
-                    {answeredCorrectly ? 'Brilliant! 🎉 ' : 'Almost! '}
+                    {answeredCorrectly ? 'Brilliant! ' : 'Almost! '}
                   </strong>
                   {answeredCorrectly ? (
                     <span>{formatFact(question.op, question.a, question.b)} = {question.answer}</span>

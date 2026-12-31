@@ -51,8 +51,12 @@ nearby numbers with the same live adaptive selector.
 
 During a level there are **no multiple-choice options**: the child types the answer
 with the on-screen numeric keypad (`0`–`9`, `⌫`, `✓`) or the keyboard (`Enter` to
-check and continue). Pip's speech bubble explains why each question was chosen
-(`New fact`, `Needs practice`, `Due review`, `Quick retry`, `Keep sharp`).
+check and continue). Pip's speech bubble gives a short, plain-language cue for each
+question (`New fact`, `Needs practice`, `Due review`, `Quick retry`, `Keep sharp`).
+
+Emojis are used only for the sound button (`🔊` / `🔇`) and level/planet markers
+(planet icons and `🔒` for locked levels). Everything else uses plain text and
+typographic symbols (`★`, `☆`, `✓`, `✗`, `⌫`).
 
 ## Audio on / off
 
@@ -69,7 +73,7 @@ stored dividend | divisor. Each `FactMemory` keeps attempts, accuracy, consecuti
 correct streak, lapses, ease factor, spaced-repetition stability, next due time,
 average response time, and the last 12 answers.
 
-**Familiarity levels** (shown in Analytics):
+**Familiarity levels** (used to pick questions and shown in Analytics as friendly labels):
 
 | Level | Rule |
 | --- | --- |
@@ -94,11 +98,17 @@ accuracy:
 
 ## Parent & teacher analytics
 
-The **Analytics** tab records every answer: KPI cards, per-operation accuracy
-(addition, subtraction, multiplication, division), accuracy trend (overall vs
-unfamiliar vs familiar), familiarity distribution, planet checkpoints, a filterable
-per-fact memory table (status, seen, accuracy, streak, recall probability, avg time,
-next review), and a mission log. **Reset progress** clears everything.
+The **Analytics** tab is written for parents and teachers in plain language. It
+records every answer (including partial or abandoned missions) and shows:
+
+- Four simple totals: questions answered, percent correct, stars earned, levels completed.
+- A progress bar for each operation (addition, subtraction, multiplication, division).
+- Facts that need more practice, and a bar chart of the last 10 sessions with a short mission list.
+- A filterable table of **every fact** the learner has answered, with times asked,
+  percent correct, a simple score bar, and a friendly status (`New`, `Needs practice`,
+  `Getting there`, `Good`, `Mastered`).
+
+**Reset progress** clears all saved answers, stars, and unlocks on this device.
 
 ## Game features
 
@@ -127,8 +137,7 @@ src/
     TrainerSetup.tsx         Pick any operation and any two numbers
     QuizView.tsx             Live adaptive mission + numeric keypad
     ResultView.tsx           Stars, unlock notice, confetti, mistake review
-    AnalyticsView.tsx        Parent/teacher metrics, trend, memory tables
-    TrendChart.tsx           SVG accuracy trend chart
+    AnalyticsView.tsx        Simple parent/teacher summary, practice list, fact table
   hooks/
     useLearning.ts           State wrapper around localStorage
   lib/
