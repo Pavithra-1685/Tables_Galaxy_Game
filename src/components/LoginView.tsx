@@ -158,10 +158,10 @@ export function LoginView({ soundOn, onToggleSound, onSignUp, onLogIn, success =
       : 'Tap your 4 secret numbers to open the galaxy!'
 
   const primaryLabel = success
-    ? 'WELCOME ABOARD ✓'
+    ? 'WELCOME ABOARD!'
     : busy
       ? 'GETTING READY…'
-      : 'ENTER GALAXY →'
+      : 'ENTER GALAXY'
 
   return (
     <div className="login-shell game-entry">
@@ -270,7 +270,7 @@ export function LoginView({ soundOn, onToggleSound, onSignUp, onLogIn, success =
                     setError(null)
                   }}
                 >
-                  ← Change PIN
+                  Change PIN
                 </button>
               )}
               <button

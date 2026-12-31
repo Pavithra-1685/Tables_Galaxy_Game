@@ -13,7 +13,7 @@ interface GalaxyMapViewProps {
 }
 
 /** Dedicated eight-planet adventure map with winding level paths. */
-export function GalaxyMapView({ state, onPlayLevel, onHome }: GalaxyMapViewProps) {
+export function GalaxyMapView({ state, onPlayLevel }: GalaxyMapViewProps) {
   const nextLevel = currentLevel(state)
   const [lockNotice, setLockNotice] = useState<string | null>(null)
 
@@ -24,9 +24,6 @@ export function GalaxyMapView({ state, onPlayLevel, onHome }: GalaxyMapViewProps
           <span className="eyebrow">✦ EXPLORE GALAXY ✦</span>
           <h2>Your Adventure Map</h2>
           <p className="muted">8 planets · 40 levels · Earn 1+ star on a level to unlock the next one.</p>
-          <button type="button" className="btn btn-small game-pill-btn" onClick={onHome}>
-            ← Main menu
-          </button>
         </div>
         <Mascot
           mood="fly"

@@ -35,7 +35,7 @@ export function ResultView({ result, nextLevelId, onNextLevel, onRetry, onHome }
   const theme = level ? planetTheme(level.planet) : null
   const title = level
     ? `${theme?.name ?? planet?.name ?? ''} · ${level.name}`
-    : 'Any-numbers training'
+    : 'Custom number practice'
   const unfamiliarCount = result.answers.filter((a) =>
     ['unseen', 'unfamiliar', 'learning'].includes(a.familiarityAtAsk),
   ).length
@@ -106,7 +106,7 @@ export function ResultView({ result, nextLevelId, onNextLevel, onRetry, onHome }
               className="btn btn-primary btn-large"
               onClick={() => onNextLevel(nextLevelId)}
             >
-              Next level →
+              Next level
             </button>
           )}
           <button type="button" className="btn btn-primary" onClick={onRetry}>

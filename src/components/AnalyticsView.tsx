@@ -239,7 +239,7 @@ export function AnalyticsView({ state, onReset }: AnalyticsViewProps) {
                 <li key={s.id} className="recent-row">
                   <span className="recent-date">{formatDate(s.at)}</span>
                   <span className="recent-name">
-                    {s.levelId !== null ? `Level ${s.levelId}` : 'Any-numbers practice'}
+                    {s.levelId !== null ? `Level ${s.levelId}` : 'Custom number practice'}
                   </span>
                   <span className="recent-score">
                     {s.correct}/{s.total} correct

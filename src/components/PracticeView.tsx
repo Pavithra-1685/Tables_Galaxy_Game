@@ -1,6 +1,6 @@
 import { Mascot } from './Mascot'
 import { PracticeArt } from './PracticeArt'
-import { OP_LABEL, OP_SYMBOL, OPERATIONS } from '../types'
+import { OP_LABEL, OPERATIONS } from '../types'
 import type { Operation } from '../types'
 
 interface PracticeViewProps {
@@ -26,7 +26,7 @@ export function PracticeView({ onSelect, onCustom, onBack }: PracticeViewProps) 
           <h2>Choose your training ground</h2>
           <p className="muted">Practice is separate from the planet adventure — it never unlocks levels or changes stars.</p>
           <button type="button" className="btn btn-small game-pill-btn" onClick={onBack}>
-            ← Character card
+            Character card
           </button>
         </div>
         <Mascot
@@ -43,10 +43,10 @@ export function PracticeView({ onSelect, onCustom, onBack }: PracticeViewProps) 
             <div className="practice-art-stage">
               <PracticeArt op={op} />
             </div>
-            <h3 id={`practice-${op}`}>{OP_LABEL[op]} <span aria-hidden="true">{OP_SYMBOL[op]}</span></h3>
+            <h3 id={`practice-${op}`}>{OP_LABEL[op]}</h3>
             <p className="muted">{BLURB[op]}</p>
             <button type="button" className="btn btn-primary practice-start-btn" onClick={() => onSelect(op)}>
-              Start {OP_LABEL[op]} Practice →
+              Start {OP_LABEL[op]} Practice
             </button>
           </section>
         ))}
@@ -54,7 +54,7 @@ export function PracticeView({ onSelect, onCustom, onBack }: PracticeViewProps) 
 
       <div className="practice-custom">
         <button type="button" className="btn game-pill-btn" onClick={onCustom}>
-          Or choose your own numbers →
+          Or choose your own numbers
         </button>
       </div>
     </div>

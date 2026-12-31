@@ -14,6 +14,7 @@ interface HeaderProps {
   onBack?: () => void
   backLabel?: string
   hideAvatar?: boolean
+  showSound?: boolean
 }
 
 /** Compact game HUD — avatar, player, stars, sound and in-game menu button. */
@@ -28,13 +29,13 @@ export function Header({
   onBack,
   backLabel = 'Back',
   hideAvatar = false,
+  showSound = false,
 }: HeaderProps) {
   return (
     <header className="game-hud">
       <div className="hud-cluster">
         {onBack && (
           <button type="button" className="hud-back-btn" onClick={onBack} aria-label={`Back to ${backLabel}`}>
-            <span aria-hidden="true">←</span>
             <span className="hud-back-label">{backLabel}</span>
           </button>
         )}
@@ -42,9 +43,9 @@ export function Header({
           <button
             type="button"
             className="hud-avatar-btn"
-            onClick={() => onNavigate('profile')}
-            aria-label="My character profile"
-            title={`My character — ${studentName}`}
+            onClick={() => onNavigate('home')}
+            aria-label="Go to main menu"
+            title="Go to main menu"
           >
             <span className="hud-avatar"><CatArt mood="wave" /></span>
           </button>
@@ -65,16 +66,18 @@ export function Header({
           <span aria-hidden="true">★</span>
           <strong>{stars}</strong>
         </div>
-        <button
-          type="button"
-          className="hud-icon-btn"
-          onClick={onToggleSound}
-          aria-pressed={soundOn}
-          aria-label={soundOn ? 'Turn sound off' : 'Turn sound on'}
-          title={soundOn ? 'Sound on — tap to mute' : 'Sound off — tap to unmute'}
-        >
-          {soundOn ? '🔊' : '🔇'}
-        </button>
+        {showSound && (
+          <button
+            type="button"
+            className="hud-icon-btn"
+            onClick={onToggleSound}
+            aria-pressed={soundOn}
+            aria-label={soundOn ? 'Turn sound off' : 'Turn sound on'}
+            title={soundOn ? 'Sound on — tap to mute' : 'Sound off — tap to unmute'}
+          >
+            {soundOn ? '🔊' : '🔇'}
+          </button>
+        )}
         <button
           type="button"
           className={`hud-icon-btn hud-menu-btn ${menuOpen ? 'is-open' : ''}`}

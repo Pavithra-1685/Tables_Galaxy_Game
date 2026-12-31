@@ -1,4 +1,4 @@
-import { CatArt } from './CatArt'
+﻿import { CatArt } from './CatArt'
 import { PracticeMathArt } from './GameButtonArt'
 import { Mascot } from './Mascot'
 import { TOTAL_LEVELS } from '../lib/adventure'
@@ -13,7 +13,7 @@ interface ProfileViewProps {
 }
 
 /** Game-style player character screen and gateway to independent maths practice. */
-export function ProfileView({ name, state, onPractice, onHome }: ProfileViewProps) {
+export function ProfileView({ name, state, onPractice }: ProfileViewProps) {
   const insights = homeInsights(state)
 
   return (
@@ -67,7 +67,6 @@ export function ProfileView({ name, state, onPractice, onHome }: ProfileViewProp
           <strong>PRACTICE MATHS</strong>
           <small>Addition · Subtraction · Multiplication · Division</small>
         </span>
-        <span className="game-action-arrow" aria-hidden="true">→</span>
       </button>
 
       <section className="card achievements-card" aria-labelledby="profile-achievements">
@@ -89,11 +88,6 @@ export function ProfileView({ name, state, onPractice, onHome }: ProfileViewProp
               <span>{a.earned ? '★' : `${a.progress}/${a.target}`}</span>
             </div>
           ))}
-        </div>
-        <div className="character-footer">
-          <button type="button" className="btn btn-small btn-ghost" onClick={onHome}>
-            ← Main menu
-          </button>
         </div>
       </section>
     </div>

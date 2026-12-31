@@ -1,15 +1,10 @@
 import { useEffect, type ReactNode } from 'react'
-import { MochiMotionControl } from './MochiMotionControl'
-import { PlanetMapArt, PracticeMathArt, RocketArt } from './GameButtonArt'
-import type { MochiMotion } from '../lib/motion'
+import { PlanetMapArt } from './GameButtonArt'
 import type { NavKey } from '../types'
 interface GameMenuProps {
   studentName: string
   stars: number
   soundOn: boolean
-  currentLevel: number
-  motion: MochiMotion
-  onMotionChange: (motion: MochiMotion) => void
   onToggleSound: () => void
   onNavigate: (nav: NavKey) => void
   onSignOut: () => void
@@ -21,9 +16,6 @@ export function GameMenu({
   studentName,
   stars,
   soundOn,
-  currentLevel,
-  motion,
-  onMotionChange,
   onToggleSound,
   onNavigate,
   onSignOut,
@@ -39,13 +31,6 @@ export function GameMenu({
 
   const items: Array<{ key: NavKey; title: string; detail: string; art: ReactNode; className: string }> = [
     {
-      key: 'home',
-      title: 'Main Menu',
-      detail: `Continue Level ${currentLevel}`,
-      art: <RocketArt />,
-      className: 'menu-tile-adventure',
-    },
-    {
       key: 'map',
       title: 'Explore Galaxy',
       detail: '8 planets · 40 levels',
@@ -55,8 +40,19 @@ export function GameMenu({
     {
       key: 'profile',
       title: 'My Character',
-      detail: 'Profile & Practice Maths',
-      art: <PracticeMathArt />,
+      detail: 'Profile & achievements',
+      art: (
+        <svg className="menu-btn-art" viewBox="0 0 96 96" aria-hidden="true" focusable="false">
+          <circle cx="48" cy="48" r="42" fill="#F0E2FF" opacity="0.22" />
+          <circle cx="48" cy="38" r="14" fill="#F9EFE3" stroke="#24344D" strokeWidth="2.5" />
+          <path d="M24 80c2-14 12-22 24-22s22 8 24 22" fill="#C9B6F2" stroke="#24344D" strokeWidth="2.5" />
+          <circle cx="43" cy="36" r="2.5" fill="#24344D" />
+          <circle cx="53" cy="36" r="2.5" fill="#24344D" />
+          <path d="M43 44c3 3 7 3 10 0" fill="none" stroke="#24344D" strokeWidth="2" strokeLinecap="round" />
+          <circle cx="32" cy="56" r="5" fill="#F6DD9E" />
+          <circle cx="64" cy="56" r="5" fill="#F6DD9E" />
+        </svg>
+      ),
       className: 'menu-tile-character',
     },
     {
@@ -98,8 +94,6 @@ export function GameMenu({
           </div>
         </div>
 
-        <MochiMotionControl motion={motion} onChange={onMotionChange} />
-
         <div className="game-menu-grid">
           {items.map((item) => (
             <button
@@ -127,7 +121,7 @@ export function GameMenu({
             {soundOn ? '🔊 Sound on' : '🔇 Sound off'}
           </button>
           <button type="button" className="btn btn-small btn-ghost" onClick={onSignOut}>
-            Sign out →
+            Sign out
           </button>
         </div>
       </div>

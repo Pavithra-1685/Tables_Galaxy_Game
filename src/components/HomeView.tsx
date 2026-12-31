@@ -1,18 +1,14 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { Mascot } from './Mascot'
 import { PlanetArt } from './PlanetArt'
 import { PlanetMapArt, PracticeMathArt, RocketArt } from './GameButtonArt'
-import { MochiMotionControl } from './MochiMotionControl'
 import { TOTAL_LEVELS, currentLevel } from '../lib/adventure'
 import { homeInsights, planetLevelIds } from '../lib/progressInsights'
-import type { MochiMotion } from '../lib/motion'
 import type { LearningState } from '../types'
 
 interface HomeViewProps {
   name: string
   state: LearningState
-  motion: MochiMotion
-  onMotionChange: (motion: MochiMotion) => void
   onStartAdventure: () => void
   onExplore: () => void
   onPractice: () => void
@@ -22,15 +18,13 @@ const GREETINGS = [
   { line: 'Welcome back, space explorer!', pose: 'wave' as const },
   { line: 'Ready for another adventure?', pose: 'happy' as const },
   { line: 'Your next planet is waiting!', pose: 'excited' as const },
-  { line: 'Let’s collect some stars!', pose: 'celebrate' as const },
+  { line: "Let's collect some stars!", pose: 'celebrate' as const },
 ]
 
 /** Full-screen game main menu with three illustrated world actions. */
 export function HomeView({
   name,
   state,
-  motion,
-  onMotionChange,
   onStartAdventure,
   onExplore,
   onPractice,
@@ -58,7 +52,7 @@ export function HomeView({
         <div className="home-brand-block">
           <span className="game-logo-eyebrow">✦ PLAYER MAIN MENU ✦</span>
           <h2 id="welcome-title" className="game-logo-title">Tables Galaxy</h2>
-          <p className="home-greeting">Hi {name}! {challenge.title} — {challenge.detail}</p>
+          <p className="home-greeting">Hi {name}! {challenge.title} - {challenge.detail}</p>
         </div>
 
         <div className="home-character">
@@ -71,8 +65,6 @@ export function HomeView({
           />
         </div>
 
-        <MochiMotionControl motion={motion} onChange={onMotionChange} />
-
         <div className="game-action-menu" aria-label="Game menu">
           <button type="button" className="game-action-btn game-action-primary" onClick={onStartAdventure}>
             <RocketArt />
@@ -80,7 +72,6 @@ export function HomeView({
               <strong>START ADVENTURE</strong>
               <small>Level {nextLevel} · {currentTheme.name}</small>
             </span>
-            <span className="game-action-arrow" aria-hidden="true">→</span>
           </button>
 
           <button type="button" className="game-action-btn game-action-explore" onClick={onExplore}>
@@ -89,16 +80,14 @@ export function HomeView({
               <strong>EXPLORE GALAXY</strong>
               <small>8 planets · 40 levels</small>
             </span>
-            <span className="game-action-arrow" aria-hidden="true">→</span>
           </button>
 
           <button type="button" className="game-action-btn game-action-practice" onClick={onPractice}>
             <PracticeMathArt />
             <span className="game-action-copy">
               <strong>PRACTICE MATHS</strong>
-              <small>+  −  ×  ÷  ·  Independent practice</small>
+              <small>Add, subtract, multiply & divide</small>
             </span>
-            <span className="game-action-arrow" aria-hidden="true">→</span>
           </button>
         </div>
       </section>

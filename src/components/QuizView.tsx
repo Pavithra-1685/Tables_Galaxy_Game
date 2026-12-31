@@ -106,9 +106,10 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
   const answeredCorrectly = draft !== '' && Number(draft) === question.answer
   const questionNumber = answers.length + 1
   const progressPercent = ((answers.length + (showFeedback ? 1 : 0)) / config.count) * 100
-  const levelTitle = config.levelId !== null ? levelSpec(config.levelId).name : 'Any-numbers drill'
+  const levelTitle = config.levelId !== null ? levelSpec(config.levelId).name : 'Choose your own numbers'
   const planet = config.levelId !== null ? levelSpec(config.levelId).planet : null
   const theme = planet !== null ? planetTheme(planet) : null
+  const placeTitle = theme ? theme.name : 'Practice mode'
   const remaining = Math.max(0, config.count - answers.length - (showFeedback ? 1 : 0))
 
   function submit() {
@@ -131,13 +132,19 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
     const nextRetryQueue = updateRetryQueue(current.retryQueue, q, correct, nextAnswers.length)
 
     playSound(correct ? 'correct' : 'wrong')
-    setMood(correct ? 'happy' : 'oops')
+    setMood(correct ? 'cheer' : 'oops')
     const cheer = CHEERS[(current.answers.length + streak) % CHEERS.length]
     const line = correct
       ? cheer
       : `Almost! ${formatFact(q.op, q.a, q.b)} = ${q.answer}. Let’s try again soon!`
     setMessage(line)
     if (correct) speak(cheer)
+    // Celebrate a 6-correct streak mid-session (not the final question — final has its own fanfare).
+    const newStreak = streakFrom(nextAnswers).streak
+    const isLast = nextAnswers.length >= config.count
+    if (correct && newStreak >= 6 && newStreak % 6 === 0 && !isLast) {
+      playSound('perfect')
+    }
 
     setLive({ ...current, answers: nextAnswers, memories: nextMemories, retryQueue: nextRetryQueue })
     setShowFeedback(true)
@@ -151,8 +158,10 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
     if (nextAnswers.length >= config.count) {
       const correct = nextAnswers.filter((a) => a.correct).length
       const percent = Math.round((correct / nextAnswers.length) * 100)
-      playSound('win')
-      speak(`Mission complete! ${correct} out of ${nextAnswers.length} correct.`)
+      const perfect = correct === config.count && config.count >= 6
+      const sixInRow = streakFrom(nextAnswers).best >= 6
+      playSound(perfect || sixInRow ? 'perfect' : 'win')
+      speak(perfect ? `Amazing! Perfect score! ${correct} out of ${nextAnswers.length}!` : `Mission complete! ${correct} out of ${nextAnswers.length} correct.`)
       onComplete({
         mode: config.mode,
         levelId: config.levelId,
@@ -246,13 +255,10 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
       }
     >
       <div className="session-top">
-        <button type="button" className="btn btn-ghost" onClick={() => onExit(liveRef.current.answers)}>
-          ← Quit
-        </button>
         <span className="eyebrow session-place">
-          {theme ? theme.name : 'Any-numbers drill'}
+          {placeTitle}
           <span className="session-subtitle">
-            {planet !== null ? `${PLANETS[planet].icon} ` : ''}{levelTitle}
+            {planet !== null ? `${PLANETS[planet].icon} ${levelTitle}` : levelTitle}
           </span>
         </span>
         <div className="session-stats">
@@ -260,6 +266,15 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
           {streak >= 2 && <span className="pill pill-streak">{streak} in a row</span>}
           <span className="pill pill-neutral">{remaining} left · {questionNumber}/{config.count}</span>
         </div>
+        <button
+          type="button"
+          className="session-cancel-btn"
+          onClick={() => onExit(liveRef.current.answers)}
+          aria-label="Quit mission"
+          title="Quit mission"
+        >
+          ✕
+        </button>
       </div>
 
       <div className="mission-trail">
@@ -382,7 +397,7 @@ export function QuizView({ config, onComplete, onExit }: QuizViewProps) {
                   )}
                 </div>
                 <button type="button" className="btn btn-primary" onClick={advance}>
-                  {answers.length >= config.count ? 'See results →' : 'Next →'}
+                  {answers.length >= config.count ? 'See results' : 'Next'}
                 </button>
               </div>
             )}

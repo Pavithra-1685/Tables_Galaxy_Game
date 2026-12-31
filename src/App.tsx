@@ -15,7 +15,6 @@ import { TrainerSetup } from './components/TrainerSetup'
 import { useAuth } from './hooks/useAuth'
 import { useLearning } from './hooks/useLearning'
 import { TOTAL_LEVELS, currentLevel, levelSpec, totalStars } from './lib/adventure'
-import { readMochiMotion, saveMochiMotion, type MochiMotion } from './lib/motion'
 import { PRACTICE_DEFAULTS, makePracticeSeed } from './lib/practice'
 import { isSoundEnabled, playSound, setSoundEnabled } from './lib/sound'
 import type { AnswerRecord, Operation, Question, SessionConfig, SessionResult } from './types'
@@ -97,17 +96,7 @@ function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningApp
   const [config, setConfig] = useState<SessionConfig | null>(null)
   const [result, setResult] = useState<SessionResult | null>(null)
   const [sessionKey, setSessionKey] = useState(0)
-  const [mochiMotion, setMochiMotion] = useState<MochiMotion>(() => readMochiMotion())
   const nextLevel = currentLevel(state)
-
-  useEffect(() => {
-    document.documentElement.dataset.mochiMotion = mochiMotion
-  }, [mochiMotion])
-
-  function handleMotionChange(motion: MochiMotion) {
-    setMochiMotion(motion)
-    saveMochiMotion(motion)
-  }
 
   const stars = totalStars(state)
 
@@ -214,13 +203,16 @@ function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningApp
     }
   }
 
-  const backLabel = lastMenu === 'map' ? 'Galaxy map'
+  const rawBackLabel = lastMenu === 'map' ? 'Galaxy map'
     : lastMenu === 'profile' ? 'Profile'
       : lastMenu === 'practice' ? 'Practice'
         : lastMenu === 'trainer' ? 'Practice'
           : 'Main menu'
 
-  const showBack = nav === 'analytics' || (view !== 'home' && view !== 'map' && view !== 'profile')
+  const backLabel = nav === 'analytics' ? 'Main menu' : rawBackLabel
+  const showBack = nav !== 'home' && view !== 'home' && view !== 'map' && view !== 'profile' && view !== 'session'
+    && backLabel !== 'Main menu' && backLabel !== 'Galaxy map'
+  const showSoundInHud = false
 
   return (
     <div className="app-shell">
@@ -240,7 +232,7 @@ function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningApp
           else setView(lastMenu)
         } : undefined}
         backLabel={nav === 'analytics' ? 'Main menu' : backLabel}
-        hideAvatar={view === 'home'}
+        showSound={showSoundInHud}
       />
 
       {menuOpen && (
@@ -248,9 +240,6 @@ function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningApp
           studentName={student.name}
           stars={stars}
           soundOn={soundOn}
-          currentLevel={nextLevel}
-          motion={mochiMotion}
-          onMotionChange={handleMotionChange}
           onToggleSound={onToggleSound}
           onNavigate={navigate}
           onSignOut={() => void handleSignOut()}
@@ -278,8 +267,6 @@ function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningApp
               <HomeView
                 name={student.name}
                 state={state}
-                motion={mochiMotion}
-                onMotionChange={handleMotionChange}
                 onStartAdventure={() => startLevel(nextLevel)}
                 onExplore={() => navigate('map')}
                 onPractice={() => {

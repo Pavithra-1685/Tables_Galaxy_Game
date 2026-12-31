@@ -518,37 +518,55 @@ input:focus-visible, select:focus-visible, button:focus-visible {
 .cat-pose-fly .cat-art-portrait,
 .cat-pose-happy .cat-art-portrait,
 .cat-pose-wave .cat-art-portrait {
-  animation: catFloat 2.8s ease-in-out infinite;
+  animation: catFloat 4.2s ease-in-out infinite;
 }
 .cat-pose-celebrate .cat-art-portrait,
 .mascot-stage.mood-cheer .cat-art,
 .mascot-stage.mood-success .cat-art {
-  animation: catCelebrate 1.1s ease-in-out infinite;
+  animation: catCelebrate 2.4s ease-in-out infinite;
 }
 .cat-pose-excited .cat-art-portrait,
-.mascot-stage.mood-excited .cat-art { animation: catBounce 1.4s ease-in-out infinite; }
-.cat-pose-thinking .cat-art { transform: rotate(4deg); }
-.cat-pose-wave .cat-art-portrait { animation: catFloat 2.2s ease-in-out infinite, catWave 1.6s ease-in-out infinite; }
-.mascot-stage.mood-loading .cat-art-portrait { animation: catPulse 1.6s ease-in-out infinite; }
+.mascot-stage.mood-excited .cat-art { animation: catBounce 2.6s ease-in-out infinite; }
+.cat-pose-thinking .cat-art { transform: rotate(3deg); transition: transform 400ms ease; }
+.cat-pose-wave .cat-art-portrait { animation: catFloat 3.6s ease-in-out infinite, catWave 2.8s ease-in-out infinite; }
+.mascot-stage.mood-loading .cat-art-portrait { animation: catPulse 2.2s ease-in-out infinite; }
 .mascot-stage.mood-error .cat-art,
 .mascot-stage.mood-oops .cat-art,
-.cat-pose-oops .cat-art { animation: catTilt 2.2s ease-in-out infinite; }
-.cat-sparkle { transform-box: fill-box; transform-origin: center; animation: artTwinkle 1.6s ease-in-out infinite; }
-.cat-sparkle-b { animation-delay: -0.55s; }
-.cat-sparkle-c { animation-delay: -1.05s; }
-.cat-thrust { transform-box: fill-box; transform-origin: center top; animation: flameFlicker 0.28s ease-in-out infinite alternate; }
-.cat-thought { animation: catFloat 2s ease-in-out infinite; }
-.cat-sweat { animation: catFloat 1.4s ease-in-out infinite; }
+.cat-pose-oops .cat-art { animation: catTilt 3s ease-in-out infinite; }
+.cat-sparkle { transform-box: fill-box; transform-origin: center; animation: artTwinkle 2.2s ease-in-out infinite; }
+.cat-sparkle-b { animation-delay: -0.7s; }
+.cat-sparkle-c { animation-delay: -1.3s; }
+.cat-thrust { transform-box: fill-box; transform-origin: center top; animation: flameFlicker 0.45s ease-in-out infinite alternate; }
+.cat-thought { animation: catFloat 3s ease-in-out infinite; }
+.cat-sweat { animation: catFloat 2.2s ease-in-out infinite; }
 
 /* New Mochi SVG articulation hooks */
 .cat-arm-right.is-waving {
   transform-box: fill-box;
   transform-origin: 50% 0%;
-  animation: catWaveArm 1.5s ease-in-out infinite;
+  animation: catWaveArm 2.4s ease-in-out infinite;
 }
 @keyframes catWaveArm {
   0%, 100% { transform: rotate(0deg); }
   50% { transform: rotate(-14deg); }
+}
+.cat-arm-left.is-celebrating {
+  transform-box: fill-box;
+  transform-origin: 90px 150px;
+  animation: catCelebrateArmLeft 1.8s ease-in-out infinite;
+}
+.cat-arm-right.is-celebrating {
+  transform-box: fill-box;
+  transform-origin: 150px 150px;
+  animation: catCelebrateArmRight 1.8s ease-in-out infinite;
+}
+@keyframes catCelebrateArmLeft {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-8deg); }
+}
+@keyframes catCelebrateArmRight {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(8deg); }
 }
 .cat-pupil { transition: transform 220ms ease; }
 .cat-pupil-up { transform: translateY(-3px); }
@@ -576,39 +594,40 @@ input:focus-visible, select:focus-visible, button:focus-visible {
 }
 @keyframes catFloat {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-9px); }
+  50% { transform: translateY(-7px); }
 }
 @keyframes catBounce {
   0%, 100% { transform: translateY(0) scale(1); }
-  45% { transform: translateY(-12px) scale(1.03); }
-  75% { transform: translateY(0) scale(0.98); }
+  40% { transform: translateY(-8px) scale(1.02); }
+  70% { transform: translateY(-2px) scale(0.995); }
 }
 @keyframes catCelebrate {
-  0%, 100% { transform: translateY(0) rotate(-3deg); }
-  25% { transform: translateY(-14px) rotate(3deg); }
-  50% { transform: translateY(-4px) rotate(-2deg); }
-  75% { transform: translateY(-14px) rotate(2deg); }
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  20% { transform: translateY(-8px) rotate(-2deg) scale(1.01); }
+  45% { transform: translateY(0) rotate(2deg) scale(1); }
+  70% { transform: translateY(-6px) rotate(-1deg) scale(1.01); }
 }
 @keyframes catWave {
-  0%, 100% { transform: rotate(-3deg); }
-  50% { transform: rotate(4deg); }
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(4deg); }
+  60% { transform: rotate(-2deg); }
 }
 @keyframes catPop {
   0% { transform: scale(1); }
-  45% { transform: scale(1.09); }
+  40% { transform: scale(1.05); }
   100% { transform: scale(1); }
 }
 @keyframes catTilt {
-  0%, 100% { transform: rotate(-3deg); }
-  50% { transform: rotate(3deg); }
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  50% { transform: rotate(2.5deg) translateY(-2px); }
 }
 @keyframes catPulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(0.99); }
 }
 @keyframes flameFlicker {
-  from { transform: scaleY(0.85); opacity: 0.8; }
-  to { transform: scaleY(1.15); opacity: 1; }
+  from { transform: scaleY(0.9); opacity: 0.85; }
+  to { transform: scaleY(1.08); opacity: 1; }
 }
 
 /* ============================================================
@@ -774,6 +793,10 @@ input:focus-visible, select:focus-visible, button:focus-visible {
   margin-top: 2px;
 }
 .home-greeting { font-size: 14px; color: var(--navy-soft); font-weight: 700; margin-top: 6px; }
+.home-greeting-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+.home-greeting-row .home-greeting { margin-top: 0; flex: 1; min-width: 180px; }
+.home-greeting-cartoon { width: 48px; height: 48px; flex: none; display: inline-grid; place-items: center; border-radius: 50%; background: rgba(255,253,248,0.75); border: 2px solid rgba(201,160,75,0.55); box-shadow: 0 4px 10px rgba(36,52,77,0.12); }
+.home-greeting-cartoon .cat-art { width: 42px; height: 42px; }
 .home-character { display: flex; justify-content: center; margin: -4px 0 2px; z-index: 1; }
 .game-action-menu { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 560px; z-index: 1; }
 .game-action-btn {
@@ -1110,7 +1133,8 @@ input:focus-visible, select:focus-visible, button:focus-visible {
 .practice-symbol { width: min(120px, 100%); height: 104px; display: block; }
 .practice-symbol-shadow { animation: practiceSymbolFloat 2.8s ease-in-out infinite; }
 .practice-symbol-main-lines { transform-box: fill-box; transform-origin: center; animation: practiceSymbolFloat 2.8s ease-in-out infinite; }
-.practice-symbol-main-lines circle { transform-box: fill-box; transform-origin: center; animation: practiceSymbolPop 2.4s ease-in-out infinite; }
+.practice-symbol-main-lines circle, .practice-div-dots circle { transform-box: fill-box; transform-origin: center; animation: practiceSymbolPop 2.4s ease-in-out infinite; }
+.practice-div-dots { transform-box: fill-box; transform-origin: center; animation: practiceSymbolFloat 2.8s ease-in-out infinite; }
 .practice-card h3 { font-size: 21px; }
 .practice-card .muted { font-size: 13px; flex: 1; }
 .practice-start-btn { width: 100%; margin-top: 4px; }
@@ -1200,6 +1224,23 @@ html[data-mochi-motion='stop'] .cat-thrust * {
 .session-view { gap: 14px; }
 .session-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .session-top .btn-ghost { background: rgba(36, 52, 77, 0.85); color: var(--cream-soft); border-color: rgba(246, 221, 158, 0.7); }
+.session-cancel-btn {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(246, 221, 158, 0.65);
+  background: rgba(36, 52, 77, 0.75);
+  color: var(--cream-soft);
+  font-size: 18px;
+  line-height: 1;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(10, 18, 34, 0.2);
+}
+.session-cancel-btn:hover { background: rgba(201, 74, 98, 0.75); border-color: rgba(255,255,255,0.5); }
+.session-cancel-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .session-place { margin: 0; color: var(--cream-soft); font-size: 13px; text-shadow: 0 2px 6px rgba(10, 18, 34, 0.5); }
 .session-subtitle { display: block; margin-top: 2px; font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--gold-light); }
 .session-stats { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -1354,6 +1395,44 @@ html[data-mochi-motion='stop'] .cat-thrust * {
 .trainer-op { font-family: 'Fredoka', sans-serif; font-size: 24px; color: var(--gold); padding-bottom: 6px; }
 .trainer-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 .input-error { margin-top: 10px; font-size: 13px; font-weight: 800; color: #8f4058; }
+.trainer-presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.trainer-preset-btn {
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(36,52,77,0.18);
+  background: var(--cream-soft);
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.trainer-preset-btn:hover { border-color: var(--gold); background: var(--gold-soft); }
+.number-picker { display: flex; flex-direction: column; gap: 6px; min-width: 150px; }
+.number-picker-label { font-size: 12px; font-weight: 900; color: var(--navy-soft); }
+.number-picker-controls { display: flex; align-items: center; gap: 8px; }
+.number-picker-controls input {
+  width: 72px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 800;
+  min-height: 48px;
+  border-radius: 14px;
+}
+.number-step-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  border: 2px solid rgba(36,52,77,0.18);
+  background: linear-gradient(180deg, #fffdf8, #f3ead8);
+  color: var(--navy);
+  font-size: 22px;
+  font-weight: 800;
+  cursor: pointer;
+  line-height: 1;
+}
+.number-step-btn:hover { border-color: var(--gold); background: var(--gold-soft); }
+.number-step-btn:active { transform: translateY(1px); }
+.trainer-inputs-pickers { align-items: center; }
 
 .analytics-view { gap: 16px; }
 .analytics-intro { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }

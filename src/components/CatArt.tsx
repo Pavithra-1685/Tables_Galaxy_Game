@@ -146,7 +146,7 @@ export function CatArt({ mood, className = '' }: CatArtProps) {
         <path d="M85 202h24M131 202h24" stroke={`url(#${id('gold')})`} strokeWidth="4" strokeLinecap="round" />
 
         {/* Left arm (viewer's left) */}
-        <g className="cat-arm-left">
+        <g className={`cat-arm-left ${armsUp ? 'is-celebrating' : ''}`}>
           {armsUp ? (
             <g transform="rotate(24 88 152)">
               <path d="M90 146q-18-14-20-32" fill="none" stroke={`url(#${id('suit')})`} strokeWidth="17" strokeLinecap="round" />
@@ -166,7 +166,7 @@ export function CatArt({ mood, className = '' }: CatArtProps) {
         </g>
 
         {/* Right arm (viewer's right) */}
-        <g className={`cat-arm-right ${waving ? 'is-waving' : ''}`}>
+        <g className={`cat-arm-right ${waving ? 'is-waving' : ''} ${armsUp ? 'is-celebrating' : ''}`}>
           {armsUp ? (
             <g transform="rotate(-24 152 152)">
               <path d="M150 146q18-14 20-32" fill="none" stroke={`url(#${id('suit')})`} strokeWidth="17" strokeLinecap="round" />
