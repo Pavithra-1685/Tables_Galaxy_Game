@@ -16,6 +16,10 @@ export type MascotMood =
   | 'loading'
   | 'success'
   | 'error'
+  | 'excited'
+  | 'wave'
+  | 'fly'
+  | 'celebrate'
 
 interface MascotProps {
   mood: MascotMood
@@ -55,7 +59,7 @@ export function Mascot({
         type="button"
         className={`mascot-stage mood-${mood} ${tapped ? 'is-tapped' : ''}`}
         onClick={handleTap}
-        aria-label={`Mochi the space cat says: ${message}. Tap to hear encouragement.`}
+        aria-label={`Mochi the space cat says: ${message} Tap to hear encouragement.`}
         title="Tap Mochi"
       >
         <CatArt mood={mood} />

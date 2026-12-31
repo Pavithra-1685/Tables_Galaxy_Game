@@ -1,72 +1,69 @@
 import { CatArt } from './CatArt'
+import type { NavKey } from '../types'
 
-export type NavKey = 'home' | 'map' | 'profile' | 'analytics'
+export type { NavKey }
 
 interface HeaderProps {
   stars: number
   soundOn: boolean
   onToggleSound: () => void
-  activeNav: NavKey
+  studentName: string
   onNavigate: (nav: NavKey) => void
+  menuOpen: boolean
+  onToggleMenu: () => void
   onBack?: () => void
   backLabel?: string
-  studentName: string
-  onSignOut: () => void
 }
 
-const NAV_ITEMS: Array<{ key: NavKey; label: string; short: string }> = [
-  { key: 'home', label: 'Home', short: 'Home' },
-  { key: 'map', label: 'Explore Galaxy', short: 'Explore' },
-  { key: 'profile', label: 'Profile', short: 'Profile' },
-  { key: 'analytics', label: 'Analytics', short: 'Stats' },
-]
-
+/** Compact game HUD — avatar, player, stars, sound and in-game menu button. */
 export function Header({
   stars,
   soundOn,
   onToggleSound,
-  activeNav,
+  studentName,
   onNavigate,
+  menuOpen,
+  onToggleMenu,
   onBack,
   backLabel = 'Back',
-  studentName,
-  onSignOut,
 }: HeaderProps) {
   return (
-    <header className="app-header">
-      <div className="header-left">
+    <header className="game-hud">
+      <div className="hud-cluster">
         {onBack && (
-          <button type="button" className="btn btn-ghost back-btn" onClick={onBack}>
-            ← {backLabel}
+          <button type="button" className="hud-back-btn" onClick={onBack} aria-label={`Back to ${backLabel}`}>
+            <span aria-hidden="true">←</span>
+            <span className="hud-back-label">{backLabel}</span>
           </button>
         )}
-        <button type="button" className="brand brand-button" onClick={() => onNavigate('home')} aria-label="Tables Galaxy home">
-          <span className="brand-avatar" aria-hidden="true">
-            <CatArt mood="idle" />
-          </span>
-          <h1>Tables Galaxy</h1>
+        <button
+          type="button"
+          className="hud-avatar-btn"
+          onClick={() => onNavigate('profile')}
+          aria-label="My character profile"
+          title={`My character — ${studentName}`}
+        >
+          <span className="hud-avatar"><CatArt mood="wave" /></span>
+        </button>
+        <button
+          type="button"
+          className="hud-identity"
+          onClick={() => onNavigate('profile')}
+          aria-label={`My character — ${studentName}`}
+        >
+          <strong>{studentName}</strong>
+          <span>Space Explorer</span>
         </button>
       </div>
 
-      <nav className="tab-nav" aria-label="Game navigation">
-        {NAV_ITEMS.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            className={activeNav === item.key ? 'active' : ''}
-            aria-current={activeNav === item.key ? 'page' : undefined}
-            onClick={() => onNavigate(item.key)}
-          >
-            <span className="nav-full">{item.label}</span>
-            <span className="nav-short">{item.short}</span>
-          </button>
-        ))}
-      </nav>
-
-      <div className="header-right">
+      <div className="hud-cluster hud-actions">
+        <div className="hud-star-pill" title="Stars earned from levels">
+          <span aria-hidden="true">★</span>
+          <strong>{stars}</strong>
+        </div>
         <button
           type="button"
-          className="btn btn-icon sound-btn"
+          className="hud-icon-btn"
           onClick={onToggleSound}
           aria-pressed={soundOn}
           aria-label={soundOn ? 'Turn sound off' : 'Turn sound on'}
@@ -74,23 +71,22 @@ export function Header({
         >
           {soundOn ? '🔊' : '🔇'}
         </button>
-        <div className="star-counter" title="Stars earned from levels">
-          <span aria-hidden="true">★</span>
-          <strong>{stars}</strong>
-        </div>
         <button
           type="button"
-          className="account-chip account-button"
-          onClick={() => onNavigate('profile')}
-          title={`My profile — ${studentName}`}
+          className={`hud-icon-btn hud-menu-btn ${menuOpen ? 'is-open' : ''}`}
+          onClick={onToggleMenu}
+          aria-expanded={menuOpen}
+          aria-label="Open game menu"
+          title="Game menu"
         >
-          <span className="account-avatar" aria-hidden="true">{studentName.slice(0, 1).toUpperCase()}</span>
-          <span className="account-name">{studentName}</span>
-        </button>
-        <button type="button" className="btn btn-small btn-ghost signout-btn" onClick={onSignOut}>
-          Sign out
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <rect x="3" y="5" width="18" height="3" rx="1.5" />
+            <rect x="3" y="10.5" width="18" height="3" rx="1.5" />
+            <rect x="3" y="16" width="18" height="3" rx="1.5" />
+          </svg>
         </button>
       </div>
+
     </header>
   )
 }

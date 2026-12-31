@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react'
+import { Mascot } from './Mascot'
 import { LockArt, PlanetArt } from './PlanetArt'
 import { LEVELS_PER_PLANET, currentLevel, isLevelUnlocked, levelSpec } from '../lib/adventure'
 import { PLANET_THEMES } from '../lib/planetThemes'
@@ -18,16 +19,22 @@ export function GalaxyMapView({ state, onPlayLevel, onHome }: GalaxyMapViewProps
 
   return (
     <div className="view galaxy-map-view">
-      <div className="section-head">
-        <div>
-          <span className="eyebrow">Explore Galaxy</span>
-          <h2>8 planets · 40 levels</h2>
-          <p className="muted">Earn 1+ star on a level to unlock the next one.</p>
+      <section className="map-intro game-world-stage" aria-label="Galaxy map introduction">
+        <div className="map-intro-copy">
+          <span className="eyebrow">✦ EXPLORE GALAXY ✦</span>
+          <h2>Your Adventure Map</h2>
+          <p className="muted">8 planets · 40 levels · Earn 1+ star on a level to unlock the next one.</p>
+          <button type="button" className="btn btn-small game-pill-btn" onClick={onHome}>
+            ← Main menu
+          </button>
         </div>
-        <button type="button" className="btn btn-ghost" onClick={onHome}>
-          ← Main menu
-        </button>
-      </div>
+        <Mascot
+          mood="fly"
+          message="Pick a glowing level to fly there!"
+          size="medium"
+          onTapMessage="1+ star unlocks the next stop!"
+        />
+      </section>
 
       {lockNotice && (
         <p className="lock-notice" role="status" aria-live="polite">
@@ -60,7 +67,7 @@ export function GalaxyMapView({ state, onPlayLevel, onHome }: GalaxyMapViewProps
             <section
               key={theme.index}
               className={`planet-world ${isCurrentPlanet ? 'world-current' : ''}`}
-              style={{ '--world-soft': theme.soft, '--world-accent': theme.accent } as CSSProperties}
+              style={{ '--world-soft': theme.soft, '--world-tint': theme.tint, '--world-accent': theme.accent } as CSSProperties}
               aria-labelledby={`planet-${theme.index}`}
             >
               <div className="world-header">

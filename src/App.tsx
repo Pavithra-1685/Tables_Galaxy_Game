@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { AnalyticsView } from './components/AnalyticsView'
+import { GalaxyBackdrop } from './components/GalaxyBackdrop'
 import { GalaxyMapView } from './components/GalaxyMapView'
+import { GameMenu } from './components/GameMenu'
 import { Header, type NavKey } from './components/Header'
 import { HomeView } from './components/HomeView'
 import { LoginView } from './components/LoginView'
@@ -90,22 +92,17 @@ function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningApp
   const [nav, setNav] = useState<NavKey>('home')
   const [view, setView] = useState<View>('home')
   const [lastMenu, setLastMenu] = useState<MenuView>('home')
+  const [menuOpen, setMenuOpen] = useState(false)
   const [config, setConfig] = useState<SessionConfig | null>(null)
   const [result, setResult] = useState<SessionResult | null>(null)
   const [sessionKey, setSessionKey] = useState(0)
+  const nextLevel = currentLevel(state)
 
   const stars = totalStars(state)
-  const inPractice = config?.mode === 'trainer' && (view === 'session' || view === 'result')
-  const activeNav: NavKey = nav === 'analytics'
-    ? 'analytics'
-    : view === 'map' || (lastMenu === 'map' && (view === 'session' || view === 'result') && config?.mode === 'level')
-      ? 'map'
-      : view === 'profile' || view === 'practice' || view === 'trainer' || inPractice
-        ? 'profile'
-        : 'home'
 
   function navigate(next: NavKey) {
     playSound('tap')
+    setMenuOpen(false)
     setNav(next)
     if (next === 'analytics') return
     setView(next)
@@ -124,6 +121,7 @@ function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningApp
       memories: state.memories,
     })
     setSessionKey((key) => key + 1)
+    setMenuOpen(false)
     setNav('home')
     setLastMenu(view === 'map' ? 'map' : 'home')
     setView('session')
@@ -133,6 +131,7 @@ function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningApp
   function startPracticeSession(sessionConfig: SessionConfig, menu: MenuView) {
     setConfig(sessionConfig)
     setSessionKey((key) => key + 1)
+    setMenuOpen(false)
     setNav('profile')
     setLastMenu(menu)
     setView('session')
@@ -210,21 +209,40 @@ function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningApp
         : lastMenu === 'trainer' ? 'Practice'
           : 'Main menu'
 
+  const showBack = nav === 'analytics' || (view !== 'home' && view !== 'map' && view !== 'profile')
+
   return (
     <div className="app-shell">
+      <GalaxyBackdrop />
       <Header
         stars={stars}
         soundOn={soundOn}
         onToggleSound={onToggleSound}
-        activeNav={activeNav}
-        onNavigate={navigate}
-        onBack={view !== 'home' && view !== 'map' && view !== 'profile' && nav !== 'analytics'
-          ? () => setView(lastMenu)
-          : undefined}
-        backLabel={backLabel}
         studentName={student.name}
-        onSignOut={() => void handleSignOut()}
+        onNavigate={navigate}
+        menuOpen={menuOpen}
+        onToggleMenu={() => { playSound('tap'); setMenuOpen((open) => !open) }}
+        onBack={showBack ? () => {
+          playSound('tap')
+          setMenuOpen(false)
+          if (nav === 'analytics') navigate('home')
+          else setView(lastMenu)
+        } : undefined}
+        backLabel={nav === 'analytics' ? 'Main menu' : backLabel}
       />
+
+      {menuOpen && (
+        <GameMenu
+          studentName={student.name}
+          stars={stars}
+          soundOn={soundOn}
+          currentLevel={nextLevel}
+          onToggleSound={onToggleSound}
+          onNavigate={navigate}
+          onSignOut={() => void handleSignOut()}
+          onClose={() => setMenuOpen(false)}
+        />
+      )}
 
       <main className="app-main">
         {syncError && (
@@ -246,9 +264,13 @@ function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningApp
               <HomeView
                 name={student.name}
                 state={state}
-                onStartAdventure={() => startLevel(currentLevel(state))}
+                onStartAdventure={() => startLevel(nextLevel)}
                 onExplore={() => navigate('map')}
-                onProfile={() => navigate('profile')}
+                onPractice={() => {
+                  playSound('tap')
+                  setView('practice')
+                  setLastMenu('practice')
+                }}
               />
             )}
 

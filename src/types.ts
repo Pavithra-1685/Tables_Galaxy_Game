@@ -1,3 +1,4 @@
+export type NavKey = 'home' | 'map' | 'profile' | 'analytics'
 export type Operation = 'add' | 'sub' | 'mul' | 'div'
 export type LevelOperation = Operation | 'mix'
 export type Familiarity = 'unseen' | 'unfamiliar' | 'learning' | 'familiar' | 'mastered'

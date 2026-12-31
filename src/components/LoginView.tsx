@@ -165,7 +165,7 @@ export function LoginView({ soundOn, onToggleSound, onSignUp, onLogIn, success =
 
   return (
     <div className="login-shell game-entry">
-      <GalaxyBackdrop variant="login" />
+      <GalaxyBackdrop />
       <div className="login-topbar">
         <div className="brand">
           <span className="brand-avatar" aria-hidden="true">
