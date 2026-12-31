@@ -61,8 +61,8 @@ export function AnalyticsView({ state, onReset }: AnalyticsViewProps) {
         <span className="eyebrow">For parents & teachers</span>
         <h2>How the learner is doing</h2>
         <p className="muted">
-          Every answer is saved on this device. Here is a simple summary of what is going
-          well and what needs more practice.
+          Every answer is saved to this student account. Here is a simple summary of what
+          is going well and what needs more practice.
         </p>
       </section>
 
@@ -208,7 +208,7 @@ export function AnalyticsView({ state, onReset }: AnalyticsViewProps) {
             <span className="eyebrow">Saved memory</span>
             <h3 id="facts-title">Every fact Pip remembers</h3>
             <p className="muted">
-              A simple record of each math fact the learner has answered on this device.
+              A simple record of each math fact answered in this student account.
             </p>
           </div>
         </div>

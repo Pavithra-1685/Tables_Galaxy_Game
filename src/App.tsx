@@ -1,34 +1,77 @@
 import { useState } from 'react'
 import { AnalyticsView } from './components/AnalyticsView'
 import { Header, type AppTab } from './components/Header'
+import { LoginView } from './components/LoginView'
 import { PlanetMap } from './components/PlanetMap'
 import { QuizView } from './components/QuizView'
 import { ResultView } from './components/ResultView'
 import { TrainerSetup } from './components/TrainerSetup'
+import { useAuth } from './hooks/useAuth'
 import { useLearning } from './hooks/useLearning'
 import { TOTAL_LEVELS, levelSpec, totalStars } from './lib/adventure'
 import { isSoundEnabled, playSound, setSoundEnabled } from './lib/sound'
 import type { AnswerRecord, Question, SessionConfig, SessionResult } from './types'
+import type { Student } from './lib/api'
 
 type View = 'map' | 'trainer' | 'session' | 'result'
 const TRAINER_QUESTIONS = 6
 
 export default function App() {
-  const { state, addSession, reset } = useLearning()
-  const [tab, setTab] = useState<AppTab>('play')
-  const [view, setView] = useState<View>('map')
+  const { student, loading, signUp, logIn, logOut } = useAuth()
   const [soundOn, setSoundOn] = useState(() => isSoundEnabled())
-  const [config, setConfig] = useState<SessionConfig | null>(null)
-  const [result, setResult] = useState<SessionResult | null>(null)
-  const [sessionKey, setSessionKey] = useState(0)
-
-  const stars = totalStars(state)
 
   function toggleSound() {
     const next = !soundOn
     setSoundEnabled(next)
     setSoundOn(next)
   }
+
+  if (loading) {
+    return (
+      <div className="login-shell">
+        <div className="card login-loading" role="status">Getting your space account ready…</div>
+      </div>
+    )
+  }
+
+  if (!student) {
+    return (
+      <LoginView
+        soundOn={soundOn}
+        onToggleSound={toggleSound}
+        onSignUp={signUp}
+        onLogIn={logIn}
+      />
+    )
+  }
+
+  return (
+    <LearningApp
+      key={student.id}
+      student={student}
+      soundOn={soundOn}
+      onToggleSound={toggleSound}
+      onSignOut={logOut}
+    />
+  )
+}
+
+interface LearningAppProps {
+  student: Student
+  soundOn: boolean
+  onToggleSound: () => void
+  onSignOut: () => Promise<void>
+}
+
+function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningAppProps) {
+  const { state, ready, syncError, addSession, reset } = useLearning(student.id)
+  const [tab, setTab] = useState<AppTab>('play')
+  const [view, setView] = useState<View>('map')
+  const [config, setConfig] = useState<SessionConfig | null>(null)
+  const [result, setResult] = useState<SessionResult | null>(null)
+  const [sessionKey, setSessionKey] = useState(0)
+
+  const stars = totalStars(state)
 
   function changeTab(next: AppTab) {
     playSound('tap')
@@ -92,9 +135,17 @@ export default function App() {
   }
 
   function handleReset() {
-    if (window.confirm('Reset all stars, level unlocks, question memories, and analytics on this device?')) {
+    if (window.confirm(`Reset all stars, level unlocks, question memories, and analytics for ${student.name}?`)) {
       reset()
       setView('map')
+    }
+  }
+
+  async function handleSignOut() {
+    try {
+      await onSignOut()
+    } catch {
+      window.alert('Could not sign out right now. Please check your connection and try again.')
     }
   }
 
@@ -103,15 +154,25 @@ export default function App() {
       <Header
         stars={stars}
         soundOn={soundOn}
-        onToggleSound={toggleSound}
+        onToggleSound={onToggleSound}
         activeTab={tab}
         onTabChange={changeTab}
         onBack={tab === 'play' && view !== 'map' ? () => setView('map') : undefined}
         backLabel="Map"
+        studentName={student.name}
+        onSignOut={() => void handleSignOut()}
       />
 
       <main className="app-main">
-        {tab === 'analytics' ? (
+        {syncError && (
+          <div className="sync-error" role="alert">
+            {syncError}
+          </div>
+        )}
+
+        {!ready ? (
+          <div className="card login-loading" role="status">Loading {student.name}’s planet trail…</div>
+        ) : tab === 'analytics' ? (
           <AnalyticsView state={state} onReset={handleReset} />
         ) : (
           <>

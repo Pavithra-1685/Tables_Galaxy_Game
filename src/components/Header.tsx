@@ -10,6 +10,8 @@ interface HeaderProps {
   onTabChange: (tab: AppTab) => void
   onBack?: () => void
   backLabel?: string
+  studentName?: string
+  onSignOut?: () => void
 }
 
 export function Header({
@@ -20,6 +22,8 @@ export function Header({
   onTabChange,
   onBack,
   backLabel = 'Map',
+  studentName,
+  onSignOut,
 }: HeaderProps) {
   return (
     <header className="app-header">
@@ -72,6 +76,16 @@ export function Header({
           <span aria-hidden="true">★</span>
           <strong>{stars}</strong>
         </div>
+        {studentName && (
+          <div className="account-chip" title={`Signed in as ${studentName}`}>
+            <span className="account-name">{studentName}</span>
+            {onSignOut && (
+              <button type="button" className="btn btn-small btn-ghost signout-btn" onClick={onSignOut}>
+                Sign out
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </header>
   )

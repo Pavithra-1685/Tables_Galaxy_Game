@@ -1,7 +1,9 @@
 # Tables Galaxy
 
-A children-friendly **planet-to-planet math adventure** built with **React 19 + TypeScript + Vite**.
-Runs locally with no backend; all learning memory and analytics live in the browser.
+A children-friendly **planet-to-planet math adventure** built with **React 19 + TypeScript + Vite**
+and a small **Node.js + SQLite backend** for student accounts and progress.
+Requires Node.js 22.18+ or 24+ (uses built-in `node:sqlite` and native TypeScript stripping;
+no server framework or native modules to install).
 
 ## Palette
 
@@ -20,17 +22,31 @@ npm install
 npm run dev
 ```
 
-Open the URL shown by Vite (default: http://localhost:5173).
+This starts both the API server (`http://127.0.0.1:3001`) and Vite with `/api` proxied
+to it. Open the URL shown by Vite (default: http://localhost:5173), create a student
+account with a name and 4-digit PIN, and start playing.
+
+For a single production server:
+
+```bash
+npm run build
+npm start
+```
+
+Then open `http://127.0.0.1:3001` (the server serves both the API and the built `dist/`).
 
 ## Scripts
 
 | Script | Description |
 | --- | --- |
-| `npm run dev` | Start the local dev server with hot reload |
+| `npm run dev` | Start the API server and Vite dev server together |
+| `npm run dev:server` | Run only the API server (`node --watch`) |
+| `npm run dev:web` | Run only the Vite dev server |
+| `npm start` | Serve the API and the built frontend from one server |
 | `npm run build` | Type-check and build for production into `dist/` |
 | `npm run preview` | Preview the production build locally |
 | `npm run typecheck` | Run TypeScript checks only |
-| `npm test` | Run unit tests with Vitest |
+| `npm test` | Run unit and API tests with Vitest |
 
 ## Adventure map
 
@@ -64,6 +80,30 @@ The header sound button (`🔊` / `🔇`) controls **both** Web Audio chimes and
 speech. Turning sound off immediately cancels any speech in progress and persists
 `off` under `tables-galaxy-sound` in `localStorage`; it stays off across reloads and
 no chimes or spoken lines play until it is turned back on.
+
+## Student accounts, authentication & authorization
+
+Children sign in with a **name + 4-digit PIN** (no email required). On the sign-in screen
+they can switch to **Create account**, choose a name and a 4-number PIN (confirmed once),
+and are signed in automatically. The on-screen keypad and the keyboard both work.
+
+- **Authentication (`server/auth.ts`, `server/app.ts`)**: PINs are hashed with `scrypt`
+  and a random salt; a successful sign-in issues an opaque, random session token stored
+  as a SHA-256 hash in SQLite and sent as an `HttpOnly; SameSite=Lax` cookie. Sessions
+  expire after 30 days; **Sign out** deletes the session immediately. Failed sign-ins are
+  throttled (10 tries per 5 minutes per name/IP) to discourage PIN guessing.
+- **Authorization**: every `/api/progress` read and write is tied to the authenticated
+  session's `student_id`. A student can only read and update their own memories, level
+  stars, and session log — there is no way to view or overwrite another account's data.
+  Invalid or missing sessions get `401`.
+- **No usage limits**: accounts have no daily question, time, level, or star caps. Each
+  student keeps their own full progress and analytics.
+- **Migration**: if this browser still has progress from the older browser-only version
+  (`tables-galaxy-adventure-v3`), the first new account created on that device imports it
+  once and the old key is removed so it never leaks to a second student.
+
+A 4-digit PIN is a kid-friendly convenience, not a strong password — use this on a
+trusted home or supervised classroom device.
 
 ## Live adaptive learning model (`src/lib/adventure.ts`)
 
@@ -130,7 +170,8 @@ src/
   types.ts                   Domain types (4 operations, levels, memory, sessions)
   index.css                  Palette, adventure map, game layout, animations
   components/
-    Header.tsx               Brand, Game/Analytics tabs, sound toggle, stars
+    Header.tsx               Brand, tabs, sound toggle, stars, account chip, sign out
+    LoginView.tsx            Child-friendly name + 4-digit PIN sign-in / sign-up
     Mascot.tsx / OwlArt.tsx  Animated Pip mascot and speech bubble
     RocketArt.tsx            Rocket for the mission trail
     PlanetMap.tsx            Winding 40-level planet map
@@ -139,20 +180,30 @@ src/
     ResultView.tsx           Stars, unlock notice, confetti, mistake review
     AnalyticsView.tsx        Simple parent/teacher summary, practice list, fact table
   hooks/
-    useLearning.ts           State wrapper around localStorage
+    useAuth.ts               Session state, sign-up, sign-in, sign-out
+    useLearning.ts           Per-student progress loaded from and saved to the API
   lib/
+    api.ts                   Typed fetch client for the backend
     adventure.ts             Levels, memory, online selection, analytics
-    store.ts                 Persistence for learning state (v3)
+    store.ts                 One-time migration of old browser-only progress
     sound.ts / speech.ts     Persisted audio switch, chimes, speech
     adventure.test.ts / sound.test.ts
+server/
+  index.ts                   Server entry point (PORT, HOST, DB_PATH env vars)
+  app.ts                     HTTP API, static file serving, request validation
+  auth.ts                    PIN hashing, session cookies, login throttling
+  db.ts                      SQLite schema and queries
+  validation.ts              Saved-progress shape checks
+  auth.test.ts               API authentication and isolation tests
 ```
 
-Data is saved under `tables-galaxy-adventure-v3` in `localStorage` (audio switch
-under `tables-galaxy-sound`). Use **Reset progress** in the Analytics tab to clear
-stars, unlocks, memories, and analytics.
+Accounts, sessions, and per-student progress are stored in SQLite at
+`server/data/tables-galaxy.db` (override with `DB_PATH`). The sound switch is saved
+per browser under `tables-galaxy-sound` in `localStorage`. Use **Reset progress** in
+the Analytics tab to clear the signed-in student's stars, unlocks, memories, and analytics.
 
 ## Next steps (ideas for later)
 
-- Parent/child profiles and multi-device sync
+- Parent dashboard across multiple children and optional password reset
 - Badge collections and unlockable mascot outfits
 - Exportable progress reports (PDF/CSV) for teachers
