@@ -92,12 +92,14 @@ database (`DB_PATH`). It is not a static-only site.
 
 **Render (blueprint)**
 
-1. Push this repo to GitHub (already set up).
-2. In Render, create a new **Blueprint** and select this repo. `render.yaml` configures
-   the build (`npm ci && npm run build`), start (`node server/index.ts`), health check,
-   and a persistent disk for `tables-galaxy.db`.
-3. Use a plan that supports persistent disks (Render free web services do not keep disk
-   data across deploys/restarts).
+1. Repo is already pushed: `https://github.com/Pavithra-1685/Tables_Galaxy_Game.git`.
+2. Open: `https://render.com/deploy?repo=https://github.com/Pavithra-1685/Tables_Galaxy_Game`
+   (or in Render: **New + → Blueprint** and select the repo).
+3. Render reads `render.yaml` (build: `npm ci && npm run build`, start: `node server/index.ts`,
+   health check: `/api/health`, persistent disk mounted at `/var/data` for `tables-galaxy.db`).
+4. Pick a plan that supports a persistent disk. The free web tier does **not** persist disk
+   data across deploys/restarts, so student accounts/progress would be lost on free.
+5. After deploy, open the Render URL — the server serves the built app and the `/api` backend.
 
 **Docker**
 
