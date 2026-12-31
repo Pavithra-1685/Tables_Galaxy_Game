@@ -87,19 +87,25 @@ app's origin by default, or a comma-separated allowlist via `CORS_ORIGINS`.
 
 ## Deploy
 
-This app needs a **long-running Node server** and a **persistent disk** for the SQLite
-database (`DB_PATH`). It is not a static-only site.
+This app needs a **long-running Node server** and a **persistent database**. It is not a
+static-only site.
 
-**Render (blueprint)**
+The backend uses `@libsql/client` and supports:
+- a local SQLite file (default: `server/data/tables-galaxy.db`, or `DB_PATH`)
+- a hosted Turso/libSQL database (`TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN`)
 
-1. Repo is already pushed: `https://github.com/Pavithra-1685/Tables_Galaxy_Game.git`.
-2. Open: `https://render.com/deploy?repo=https://github.com/Pavithra-1685/Tables_Galaxy_Game`
-   (or in Render: **New + → Blueprint** and select the repo).
-3. Render reads `render.yaml` (build: `npm ci && npm run build`, start: `node server/index.ts`,
-   health check: `/api/health`, persistent disk mounted at `/var/data` for `tables-galaxy.db`).
-4. Pick a plan that supports a persistent disk. The free web tier does **not** persist disk
-   data across deploys/restarts, so student accounts/progress would be lost on free.
-5. After deploy, open the Render URL — the server serves the built app and the `/api` backend.
+**Free deploy (Render + Turso, persistent)**
+
+1. Create a free Turso database at https://turso.tech and copy its database URL and auth token.
+2. Repo is already pushed: `https://github.com/Pavithra-1685/Tables_Galaxy_Game.git`.
+3. Open: `https://render.com/deploy?repo=https://github.com/Pavithra-1685/Tables_Galaxy_Game`
+   (or Render: **New + → Blueprint** → select the repo).
+4. Render reads `render.yaml`. Set the environment variables when prompted:
+   - `TURSO_DATABASE_URL` = your Turso database URL (`libsql://...`)
+   - `TURSO_AUTH_TOKEN` = your Turso auth token
+5. Deploy on the free plan. After deploy, open the Render URL — it serves the built app and `/api`.
+
+This keeps student accounts/progress persistent on the free tier because data lives in Turso (not on Render's ephemeral disk).
 
 **Docker**
 
@@ -115,7 +121,7 @@ Open `http://localhost:3001`. The SQLite database is stored in the `/data` volum
 - Runtime: Node 22.18+ / 24+.
 - Build: `npm ci && npm run build`
 - Start: `node server/index.ts`
-- Set `HOST=0.0.0.0`, `PORT` (platform-provided), and `DB_PATH` to a persistent path.
+- Set `HOST=0.0.0.0`, `PORT` (platform-provided), and either `TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN` or `DB_PATH` to a persistent local path.
 
 ## Scripts
 

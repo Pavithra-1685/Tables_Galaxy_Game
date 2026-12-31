@@ -2,7 +2,7 @@ services:
   - type: web
     name: tables-galaxy
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: npm ci && npm run build
     startCommand: node server/index.ts
     healthCheckPath: /api/health
@@ -11,9 +11,7 @@ services:
         value: "24"
       - key: HOST
         value: "0.0.0.0"
-      - key: DB_PATH
-        value: /var/data/tables-galaxy.db
-    disk:
-      name: tables-galaxy-data
-      mountPath: /var/data
-      sizeGB: 1
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false

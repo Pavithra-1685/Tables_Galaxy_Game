@@ -9,7 +9,7 @@ interface RunningApp extends AppInstance {
 const running: RunningApp[] = []
 
 async function start(): Promise<RunningApp> {
-  const app = createApp({ dbPath: ':memory:', distDir: 'nonexistent-dist-for-tests' })
+  const app = await createApp({ dbPath: ':memory:', distDir: 'nonexistent-dist-for-tests' })
   await new Promise<void>((resolve) => app.server.listen(0, '127.0.0.1', resolve))
   const port = (app.server.address() as AddressInfo).port
   const instance = Object.assign(app, { base: `http://127.0.0.1:${port}` })
@@ -94,10 +94,10 @@ describe('student accounts and authorization', () => {
   it('hashes PINs and session tokens in storage', async () => {
     const app = await start()
     await signUp(app, 'Maya', '1234')
-    const student = app.db.prepare('SELECT pin_hash FROM students').get() as { pin_hash: string }
+    const student = (await app.db.execute('SELECT pin_hash FROM students')).rows[0] as unknown as { pin_hash: string }
     expect(student.pin_hash).not.toContain('1234')
     expect(student.pin_hash).toMatch(/^scrypt\$/)
-    const session = app.db.prepare('SELECT token_hash FROM sessions').get() as { token_hash: string }
+    const session = (await app.db.execute('SELECT token_hash FROM sessions')).rows[0] as unknown as { token_hash: string }
     expect(session.token_hash).toMatch(/^[a-f0-9]{64}$/)
   })
 

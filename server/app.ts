@@ -17,7 +17,7 @@ import {
 } from './auth.ts'
 import {
   createSession,
-  createStudent,
+  createStudentWithSession,
   deleteSession,
   findSessionStudent,
   findStudentByName,
@@ -25,7 +25,6 @@ import {
   openDatabase,
   purgeExpiredSessions,
   saveProgress,
-  withTransaction,
   type AppDatabase,
   type StudentRow,
 } from './db.ts'
@@ -133,10 +132,10 @@ function serveStatic(req: IncomingMessage, res: ServerResponse, distDir: string)
   else res.end(readFileSync(file))
 }
 
-export function createApp(options: AppOptions = {}): AppInstance {
-  const dbPath = options.dbPath ?? process.env.DB_PATH ?? join(process.cwd(), 'server', 'data', 'tables-galaxy.db')
+export async function createApp(options: AppOptions = {}): Promise<AppInstance> {
+  const dbPath = options.dbPath ?? process.env.TURSO_DATABASE_URL ?? process.env.DB_PATH ?? join(process.cwd(), 'server', 'data', 'tables-galaxy.db')
   const distDir = options.distDir ?? join(process.cwd(), 'dist')
-  const db = openDatabase(dbPath)
+  const db = await openDatabase(dbPath)
   const throttle = new LoginThrottle()
 
   const server = createServer(async (req, res) => {
@@ -162,9 +161,9 @@ export function createApp(options: AppOptions = {}): AppInstance {
       }
 
       const now = Date.now()
-      purgeExpiredSessions(db, now)
+      await purgeExpiredSessions(db, now)
       const sessionToken = readBearerToken(req) ?? readCookie(req, SESSION_COOKIE)
-      const currentStudent = sessionToken ? findSessionStudent(db, hashToken(sessionToken), now) : undefined
+      const currentStudent = sessionToken ? await findSessionStudent(db, hashToken(sessionToken), now) : undefined
       const clientKey = req.socket.remoteAddress ?? 'unknown'
 
       if (path === '/api/me' && req.method === 'GET') {
@@ -179,16 +178,20 @@ export function createApp(options: AppOptions = {}): AppInstance {
           sendJson(res, 400, { error: parsed.error })
           return
         }
-        if (findStudentByName(db, parsed.value.name)) {
+        if (await findStudentByName(db, parsed.value.name)) {
           sendJson(res, 409, { error: 'That name is already taken. Try signing in or pick another name.' })
           return
         }
         const state = validateLearningState((payload as Record<string, unknown>).initialState) ?? emptyState()
-        const student = createStudent(db, randomUUID(), parsed.value.name, hashPin(parsed.value.pin), now)
         const { token, tokenHash, expiresAt } = newSessionToken()
-        withTransaction(db, () => {
-          createSession(db, tokenHash, student.id, now, expiresAt)
-          saveProgress(db, student.id, state, now)
+        const student = await createStudentWithSession(db, {
+          id: randomUUID(),
+          name: parsed.value.name,
+          pinHash: hashPin(parsed.value.pin),
+          at: now,
+          tokenHash,
+          expiresAt,
+          state,
         })
         setSessionCookie(res, token)
         sendJson(res, 201, { student: publicStudent(student), state, token })
@@ -207,7 +210,7 @@ export function createApp(options: AppOptions = {}): AppInstance {
           sendJson(res, 429, { error: 'Too many tries. Please wait a few minutes and try again.' })
           return
         }
-        const student = findStudentByName(db, parsed.value.name)
+        const student = await findStudentByName(db, parsed.value.name)
         if (!student || !verifyPin(parsed.value.pin, student.pin_hash)) {
           throttle.recordFailure(throttleKey, now)
           sendJson(res, 401, { error: 'That name or PIN did not match. Please try again.' })
@@ -215,18 +218,18 @@ export function createApp(options: AppOptions = {}): AppInstance {
         }
         throttle.clear(throttleKey)
         const { token, tokenHash, expiresAt } = newSessionToken()
-        createSession(db, tokenHash, student.id, now, expiresAt)
+        await createSession(db, tokenHash, student.id, now, expiresAt)
         setSessionCookie(res, token)
         sendJson(res, 200, {
           student: publicStudent(student),
-          state: loadProgress(db, student.id) ?? emptyState(),
+          state: (await loadProgress(db, student.id)) ?? emptyState(),
           token,
         })
         return
       }
 
       if (path === '/api/logout' && req.method === 'POST') {
-        if (sessionToken) deleteSession(db, hashToken(sessionToken))
+        if (sessionToken) await deleteSession(db, hashToken(sessionToken))
         clearSessionCookie(res)
         sendJson(res, 200, { ok: true })
         return
@@ -237,7 +240,7 @@ export function createApp(options: AppOptions = {}): AppInstance {
           sendJson(res, 401, { error: 'Please sign in first.' })
           return
         }
-        sendJson(res, 200, { state: loadProgress(db, currentStudent.id) ?? emptyState() })
+        sendJson(res, 200, { state: (await loadProgress(db, currentStudent.id)) ?? emptyState() })
         return
       }
 
@@ -251,7 +254,7 @@ export function createApp(options: AppOptions = {}): AppInstance {
           sendJson(res, 400, { error: 'Saved progress is not in the expected format.' })
           return
         }
-        saveProgress(db, currentStudent.id, state, now)
+        await saveProgress(db, currentStudent.id, state, now)
         sendJson(res, 200, { state })
         return
       }
