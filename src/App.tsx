@@ -1,20 +1,25 @@
 import { useEffect, useState } from 'react'
 import { AnalyticsView } from './components/AnalyticsView'
-import { Header, type AppTab } from './components/Header'
+import { GalaxyMapView } from './components/GalaxyMapView'
+import { Header, type NavKey } from './components/Header'
+import { HomeView } from './components/HomeView'
 import { LoginView } from './components/LoginView'
 import { Mascot } from './components/Mascot'
-import { PlanetMap } from './components/PlanetMap'
+import { PracticeView } from './components/PracticeView'
+import { ProfileView } from './components/ProfileView'
 import { QuizView } from './components/QuizView'
 import { ResultView } from './components/ResultView'
 import { TrainerSetup } from './components/TrainerSetup'
 import { useAuth } from './hooks/useAuth'
 import { useLearning } from './hooks/useLearning'
-import { TOTAL_LEVELS, levelSpec, totalStars } from './lib/adventure'
+import { TOTAL_LEVELS, currentLevel, levelSpec, totalStars } from './lib/adventure'
+import { PRACTICE_DEFAULTS, makePracticeSeed } from './lib/practice'
 import { isSoundEnabled, playSound, setSoundEnabled } from './lib/sound'
-import type { AnswerRecord, Question, SessionConfig, SessionResult } from './types'
+import type { AnswerRecord, Operation, Question, SessionConfig, SessionResult } from './types'
 import type { Student } from './lib/api'
 
-type View = 'map' | 'trainer' | 'session' | 'result'
+type MenuView = 'home' | 'map' | 'profile' | 'practice' | 'trainer'
+type View = MenuView | 'session' | 'result'
 const TRAINER_QUESTIONS = 6
 
 export default function App() {
@@ -82,20 +87,32 @@ interface LearningAppProps {
 
 function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningAppProps) {
   const { state, ready, syncError, addSession, reset } = useLearning(student.id)
-  const [tab, setTab] = useState<AppTab>('play')
-  const [view, setView] = useState<View>('map')
+  const [nav, setNav] = useState<NavKey>('home')
+  const [view, setView] = useState<View>('home')
+  const [lastMenu, setLastMenu] = useState<MenuView>('home')
   const [config, setConfig] = useState<SessionConfig | null>(null)
   const [result, setResult] = useState<SessionResult | null>(null)
   const [sessionKey, setSessionKey] = useState(0)
 
   const stars = totalStars(state)
+  const inPractice = config?.mode === 'trainer' && (view === 'session' || view === 'result')
+  const activeNav: NavKey = nav === 'analytics'
+    ? 'analytics'
+    : view === 'map' || (lastMenu === 'map' && (view === 'session' || view === 'result') && config?.mode === 'level')
+      ? 'map'
+      : view === 'profile' || view === 'practice' || view === 'trainer' || inPractice
+        ? 'profile'
+        : 'home'
 
-  function changeTab(next: AppTab) {
+  function navigate(next: NavKey) {
     playSound('tap')
-    setTab(next)
-    if (next === 'play' && view === 'session') setView('map')
+    setNav(next)
+    if (next === 'analytics') return
+    setView(next)
+    setLastMenu(next)
   }
 
+  /** Start the current unlocked adventure level (or Level 1 for a new player). */
   function startLevel(levelId: number) {
     const spec = levelSpec(levelId)
     playSound('tap')
@@ -107,23 +124,43 @@ function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningApp
       memories: state.memories,
     })
     setSessionKey((key) => key + 1)
-    setTab('play')
+    setNav('home')
+    setLastMenu(view === 'map' ? 'map' : 'home')
     setView('session')
+  }
+
+  /** Independent practice: never affects adventure levels or stars. */
+  function startPracticeSession(sessionConfig: SessionConfig, menu: MenuView) {
+    setConfig(sessionConfig)
+    setSessionKey((key) => key + 1)
+    setNav('profile')
+    setLastMenu(menu)
+    setView('session')
+  }
+
+  function startPracticeCategory(op: Operation) {
+    playSound('tap')
+    const [a, b] = PRACTICE_DEFAULTS[op]
+    startPracticeSession({
+      mode: 'trainer',
+      levelId: null,
+      op,
+      count: TRAINER_QUESTIONS,
+      memories: state.memories,
+      seed: makePracticeSeed(op, a, b),
+    }, 'practice')
   }
 
   function startTrainer(seed: Question) {
     playSound('tap')
-    setConfig({
+    startPracticeSession({
       mode: 'trainer',
       levelId: null,
       op: seed.op,
       count: TRAINER_QUESTIONS,
       memories: state.memories,
       seed,
-    })
-    setSessionKey((key) => key + 1)
-    setTab('play')
-    setView('session')
+    }, 'trainer')
   }
 
   function handleComplete(sessionResult: SessionResult) {
@@ -148,13 +185,14 @@ function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningApp
         elapsedSeconds: 0,
       })
     }
-    setView('map')
+    setView(lastMenu)
   }
 
   function handleReset() {
     if (window.confirm(`Reset all stars, level unlocks, question memories, and analytics for ${student.name}?`)) {
       reset()
-      setView('map')
+      setView('home')
+      setNav('home')
     }
   }
 
@@ -166,16 +204,24 @@ function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningApp
     }
   }
 
+  const backLabel = lastMenu === 'map' ? 'Galaxy map'
+    : lastMenu === 'profile' ? 'Profile'
+      : lastMenu === 'practice' ? 'Practice'
+        : lastMenu === 'trainer' ? 'Practice'
+          : 'Main menu'
+
   return (
     <div className="app-shell">
       <Header
         stars={stars}
         soundOn={soundOn}
         onToggleSound={onToggleSound}
-        activeTab={tab}
-        onTabChange={changeTab}
-        onBack={tab === 'play' && view !== 'map' ? () => setView('map') : undefined}
-        backLabel="Map"
+        activeNav={activeNav}
+        onNavigate={navigate}
+        onBack={view !== 'home' && view !== 'map' && view !== 'profile' && nav !== 'analytics'
+          ? () => setView(lastMenu)
+          : undefined}
+        backLabel={backLabel}
         studentName={student.name}
         onSignOut={() => void handleSignOut()}
       />
@@ -192,23 +238,50 @@ function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningApp
             <Mascot mood="thinking" message="Charting your planet trail…" size="medium" showSpeech />
             <p>Loading {student.name}’s planet trail…</p>
           </div>
-        ) : tab === 'analytics' ? (
+        ) : nav === 'analytics' ? (
           <AnalyticsView state={state} onReset={handleReset} />
         ) : (
           <>
-            {view === 'map' && (
-              <PlanetMap
+            {view === 'home' && (
+              <HomeView
+                name={student.name}
                 state={state}
-                onPlayLevel={startLevel}
-                onOpenTrainer={() => {
+                onStartAdventure={() => startLevel(currentLevel(state))}
+                onExplore={() => navigate('map')}
+                onProfile={() => navigate('profile')}
+              />
+            )}
+
+            {view === 'map' && (
+              <GalaxyMapView state={state} onPlayLevel={startLevel} onHome={() => navigate('home')} />
+            )}
+
+            {view === 'profile' && (
+              <ProfileView
+                name={student.name}
+                state={state}
+                onPractice={() => {
                   playSound('tap')
-                  setView('trainer')
+                  setView('practice')
+                  setLastMenu('practice')
                 }}
+                onHome={() => navigate('home')}
+              />
+            )}
+
+            {view === 'practice' && (
+              <PracticeView
+                onSelect={startPracticeCategory}
+                onCustom={() => { playSound('tap'); setView('trainer'); setLastMenu('trainer') }}
+                onBack={() => navigate('profile')}
               />
             )}
 
             {view === 'trainer' && (
-              <TrainerSetup onStart={startTrainer} onBack={() => setView('map')} />
+              <TrainerSetup
+                onStart={startTrainer}
+                onBack={() => { setView('practice'); setLastMenu('practice') }}
+              />
             )}
 
             {view === 'session' && config && (
@@ -226,13 +299,13 @@ function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningApp
                 nextLevelId={result.levelId !== null && result.levelId < TOTAL_LEVELS ? result.levelId + 1 : null}
                 onNextLevel={startLevel}
                 onRetry={() => {
-                  if (result.levelId !== null) startLevel(result.levelId)
+                  if (result.mode === 'level' && result.levelId !== null) startLevel(result.levelId)
                   else if (config) {
                     setSessionKey((key) => key + 1)
                     setView('session')
                   }
                 }}
-                onHome={() => setView('map')}
+                onHome={() => navigate(result.mode === 'trainer' ? 'profile' : 'map')}
               />
             )}
           </>

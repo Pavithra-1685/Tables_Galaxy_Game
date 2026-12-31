@@ -39,36 +39,42 @@ export function ResultView({ result, nextLevelId, onNextLevel, onRetry, onHome }
   const unfamiliarCount = result.answers.filter((a) =>
     ['unseen', 'unfamiliar', 'learning'].includes(a.familiarityAtAsk),
   ).length
+  const isPractice = result.mode === 'trainer'
+  const message = isPractice
+    ? percent >= 80 ? 'Great practice! Mochi is proud of you!' : 'Nice practice — every try makes you stronger!'
+    : MESSAGES[result.stars]
 
   return (
     <div className="view result-view">
       <section className="card result-hero">
         <div className="result-badge-row">
-          <span className="eyebrow">{level ? 'Level complete' : 'Training complete'}</span>
+          <span className="eyebrow">{isPractice ? 'Practice complete' : 'Level complete'}</span>
           {level && <span className="result-level-badge">★ Level {result.levelId} cleared</span>}
         </div>
         <Mascot
           mood="cheer"
-          message={MESSAGES[result.stars]}
+          message={message}
           size="large"
           onTapMessage="High five! You did it!"
         />
-        <div className="result-stars" aria-label={`${result.stars} out of 3 stars`}>
-          {[0, 1, 2].map((i) => (
-            <span key={i} className={`result-star ${i < result.stars ? 'is-earned' : ''}`} style={{ '--star-i': i } as CSSProperties}>
-              {i < result.stars ? '★' : '☆'}
-            </span>
-          ))}
-        </div>
+        {!isPractice && (
+          <div className="result-stars" aria-label={`${result.stars} out of 3 stars`}>
+            {[0, 1, 2].map((i) => (
+              <span key={i} className={`result-star ${i < result.stars ? 'is-earned' : ''}`} style={{ '--star-i': i } as CSSProperties}>
+                {i < result.stars ? '★' : '☆'}
+              </span>
+            ))}
+          </div>
+        )}
         <h2>{percent}% correct</h2>
-        <p className="result-message">{MESSAGES[result.stars]}</p>
+        <p className="result-message">{message}</p>
         <p className="muted">
           {title} · You answered {result.correct} out of {result.total}
         </p>
-        {result.stars === 0 && level && (
+        {!isPractice && result.stars === 0 && level && (
           <p className="adaptive-note">Earn 1 star (2 of 6 right) to unlock the next level!</p>
         )}
-        {result.stars >= 1 && nextLevelId !== null && nextLevelId <= TOTAL_LEVELS && (
+        {!isPractice && result.stars >= 1 && nextLevelId !== null && nextLevelId <= TOTAL_LEVELS && (
           <p className="adaptive-note">
             Level {nextLevelId} is now unlocked!
             {(nextLevelId - 1) % LEVELS_PER_PLANET === 0 && ' New planet ahead!'}
@@ -94,7 +100,7 @@ export function ResultView({ result, nextLevelId, onNextLevel, onRetry, onHome }
         </div>
 
         <div className="cta-row">
-          {result.stars >= 1 && nextLevelId !== null && nextLevelId <= TOTAL_LEVELS && (
+          {!isPractice && result.stars >= 1 && nextLevelId !== null && nextLevelId <= TOTAL_LEVELS && (
             <button
               type="button"
               className="btn btn-primary btn-large"
@@ -104,10 +110,10 @@ export function ResultView({ result, nextLevelId, onNextLevel, onRetry, onHome }
             </button>
           )}
           <button type="button" className="btn btn-primary" onClick={onRetry}>
-            Play again
+            {isPractice ? 'Practice again' : 'Play again'}
           </button>
           <button type="button" className="btn btn-ghost" onClick={onHome}>
-            Back to map
+            {isPractice ? 'Back to profile' : 'Back to galaxy'}
           </button>
         </div>
       </section>
@@ -115,7 +121,7 @@ export function ResultView({ result, nextLevelId, onNextLevel, onRetry, onHome }
       <section className="card" aria-labelledby="review-title">
         <div className="section-head">
           <div>
-            <h3 id="review-title">Mission log</h3>
+            <h3 id="review-title">{isPractice ? 'Practice log' : 'Mission log'}</h3>
             <p className="muted">{mistakes.length} to revisit</p>
           </div>
           {mistakes.length > 0 && (

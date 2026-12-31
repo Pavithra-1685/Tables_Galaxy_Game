@@ -1,50 +1,21 @@
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import { Mascot } from './Mascot'
 import { OP_LABEL, OP_SYMBOL, OPERATIONS } from '../types'
 import type { Operation, Question } from '../types'
+import { PRACTICE_DEFAULTS, makePracticeSeed } from '../lib/practice'
 import { playSound } from '../lib/sound'
 import { speak, speakSymbol } from '../lib/speech'
 
-const OP_TINTS: Record<Operation, string> = {
-  add: '#FFF0F5',
-  sub: '#E8F6FD',
-  mul: '#F3EFFC',
-  div: '#FFF3E8',
-}
-
 interface TrainerSetupProps {
+  initialOp?: Operation
   onStart: (seed: Question) => void
   onBack: () => void
 }
 
-function answerFor(op: Operation, a: number, b: number): number {
-  switch (op) {
-    case 'add': return a + b
-    case 'sub': return Math.max(a, b) - Math.min(a, b)
-    case 'mul': return a * b
-    case 'div': return b ? a / b : 0
-  }
-}
-
-function makeSeed(op: Operation, a: number, b: number): Question {
-  const normA = op === 'sub' ? Math.max(a, b) : a
-  const normB = op === 'sub' ? Math.min(a, b) : b
-  return {
-    id: 'seed',
-    op,
-    a: normA,
-    b: normB,
-    answer: answerFor(op, normA, normB),
-    reason: 'new',
-    familiarity: 'unseen',
-    levelId: null,
-  }
-}
-
-export function TrainerSetup({ onStart, onBack }: TrainerSetupProps) {
-  const [op, setOp] = useState<Operation>('add')
-  const [first, setFirst] = useState('12')
-  const [second, setSecond] = useState('8')
+export function TrainerSetup({ initialOp = 'add', onStart, onBack }: TrainerSetupProps) {
+  const [op, setOp] = useState<Operation>(initialOp)
+  const [first, setFirst] = useState(String(PRACTICE_DEFAULTS[initialOp][0]))
+  const [second, setSecond] = useState(String(PRACTICE_DEFAULTS[initialOp][1]))
   const [error, setError] = useState('')
   const [message, setMessage] = useState('Pick an operation and any numbers!')
 
@@ -53,20 +24,12 @@ export function TrainerSetup({ onStart, onBack }: TrainerSetupProps) {
     setOp(next)
     setError('')
     setMessage(`${OP_LABEL[next]} — enter any numbers you like!`)
-    if (next === 'div') {
-      setFirst('24')
-      setSecond('6')
-    } else if (next === 'mul' || next === 'sub') {
-      setFirst('12')
-      setSecond('8')
-    } else {
-      setFirst('12')
-      setSecond('8')
-    }
+    setFirst(String(PRACTICE_DEFAULTS[next][0]))
+    setSecond(String(PRACTICE_DEFAULTS[next][1]))
   }
 
   function startWith(a: number, b: number) {
-    const seed = makeSeed(op, a, b)
+    const seed = makePracticeSeed(op, a, b)
     playSound('tap')
     const spoken = speakSymbol(OP_SYMBOL[op], seed.a, seed.b, seed.answer)
     setMessage(`${spoken}! Let’s practice!`)
@@ -120,24 +83,17 @@ export function TrainerSetup({ onStart, onBack }: TrainerSetupProps) {
     <div className="view trainer-view">
       <div className="section-head">
         <div>
-          <span className="eyebrow">Free practice</span>
+          <span className="eyebrow">Maths practice</span>
           <h2>Train any numbers</h2>
-          <p className="muted">
-            Choose an operation and type any two numbers. Mochi will drill that fact and nearby ones.
-          </p>
+          <p className="muted">Choose an operation and two numbers. Practice never changes your adventure progress.</p>
         </div>
         <button type="button" className="btn btn-ghost" onClick={onBack}>
-          ← Back to map
+          ← Back
         </button>
       </div>
 
       <div className="trainer-layout">
-        <Mascot
-          mood={error ? 'oops' : 'idle'}
-          message={message}
-          size="medium"
-          onTapMessage="Any numbers are welcome!"
-        />
+        <Mascot mood={error ? 'oops' : 'idle'} message={message} size="medium" onTapMessage="Any numbers are welcome!" />
         <div className="trainer-content">
           <section className="card">
             <h3>1. Pick an operation</h3>
@@ -147,7 +103,6 @@ export function TrainerSetup({ onStart, onBack }: TrainerSetupProps) {
                   key={item}
                   type="button"
                   className={`op-btn ${op === item ? 'op-active' : ''}`}
-                  style={{ '--op-tint': OP_TINTS[item] } as CSSProperties}
                   aria-pressed={op === item}
                   onClick={() => chooseOp(item)}
                 >

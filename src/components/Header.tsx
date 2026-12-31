@@ -1,27 +1,34 @@
 import { CatArt } from './CatArt'
 
-export type AppTab = 'play' | 'analytics'
+export type NavKey = 'home' | 'map' | 'profile' | 'analytics'
 
 interface HeaderProps {
   stars: number
   soundOn: boolean
   onToggleSound: () => void
-  activeTab: AppTab
-  onTabChange: (tab: AppTab) => void
+  activeNav: NavKey
+  onNavigate: (nav: NavKey) => void
   onBack?: () => void
   backLabel?: string
-  studentName?: string
-  onSignOut?: () => void
+  studentName: string
+  onSignOut: () => void
 }
+
+const NAV_ITEMS: Array<{ key: NavKey; label: string; short: string }> = [
+  { key: 'home', label: 'Home', short: 'Home' },
+  { key: 'map', label: 'Explore Galaxy', short: 'Explore' },
+  { key: 'profile', label: 'Profile', short: 'Profile' },
+  { key: 'analytics', label: 'Analytics', short: 'Stats' },
+]
 
 export function Header({
   stars,
   soundOn,
   onToggleSound,
-  activeTab,
-  onTabChange,
+  activeNav,
+  onNavigate,
   onBack,
-  backLabel = 'Map',
+  backLabel = 'Back',
   studentName,
   onSignOut,
 }: HeaderProps) {
@@ -33,34 +40,30 @@ export function Header({
             ← {backLabel}
           </button>
         )}
-        <div className="brand">
+        <button type="button" className="brand brand-button" onClick={() => onNavigate('home')} aria-label="Tables Galaxy home">
           <span className="brand-avatar" aria-hidden="true">
             <CatArt mood="idle" />
           </span>
-          <div className="brand-text">
-            <h1>Tables Galaxy</h1>
-          </div>
-        </div>
+          <h1>Tables Galaxy</h1>
+        </button>
       </div>
+
+      <nav className="tab-nav" aria-label="Game navigation">
+        {NAV_ITEMS.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            className={activeNav === item.key ? 'active' : ''}
+            aria-current={activeNav === item.key ? 'page' : undefined}
+            onClick={() => onNavigate(item.key)}
+          >
+            <span className="nav-full">{item.label}</span>
+            <span className="nav-short">{item.short}</span>
+          </button>
+        ))}
+      </nav>
+
       <div className="header-right">
-        <nav className="tab-nav" aria-label="Main sections">
-          <button
-            type="button"
-            className={activeTab === 'play' ? 'active' : ''}
-            aria-current={activeTab === 'play' ? 'page' : undefined}
-            onClick={() => onTabChange('play')}
-          >
-            Game
-          </button>
-          <button
-            type="button"
-            className={activeTab === 'analytics' ? 'active' : ''}
-            aria-current={activeTab === 'analytics' ? 'page' : undefined}
-            onClick={() => onTabChange('analytics')}
-          >
-            Analytics
-          </button>
-        </nav>
         <button
           type="button"
           className="btn btn-icon sound-btn"
@@ -75,17 +78,18 @@ export function Header({
           <span aria-hidden="true">★</span>
           <strong>{stars}</strong>
         </div>
-        {studentName && (
-          <div className="account-chip" title={`Signed in as ${studentName}`}>
-            <span className="account-avatar" aria-hidden="true">{studentName.slice(0, 1).toUpperCase()}</span>
-            <span className="account-name">{studentName}</span>
-            {onSignOut && (
-              <button type="button" className="btn btn-small btn-ghost signout-btn" onClick={onSignOut}>
-                Sign out
-              </button>
-            )}
-          </div>
-        )}
+        <button
+          type="button"
+          className="account-chip account-button"
+          onClick={() => onNavigate('profile')}
+          title={`My profile — ${studentName}`}
+        >
+          <span className="account-avatar" aria-hidden="true">{studentName.slice(0, 1).toUpperCase()}</span>
+          <span className="account-name">{studentName}</span>
+        </button>
+        <button type="button" className="btn btn-small btn-ghost signout-btn" onClick={onSignOut}>
+          Sign out
+        </button>
       </div>
     </header>
   )
