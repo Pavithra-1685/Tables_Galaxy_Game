@@ -77,6 +77,11 @@ button:disabled { cursor: not-allowed; }
   border-radius: inherit;
 }
 .login-shell.game-entry, .map-view.game-menu { position: relative; isolation: isolate; }
+
+/* The login entrance fills the viewport so the galaxy sky is continuous
+   with the game main menu below it. */
+.login-shell.game-entry { min-height: 100dvh; display: flex; flex-direction: column; }
+.login-shell.game-entry .login-layout { flex: 1; display: flex; align-items: center; justify-content: center; }
 .login-shell.game-entry > *:not(.galaxy-backdrop),
 .map-view.game-menu > *:not(.galaxy-backdrop) { position: relative; z-index: 1; }
 
