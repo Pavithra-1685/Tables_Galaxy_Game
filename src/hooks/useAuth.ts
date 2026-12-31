@@ -26,17 +26,19 @@ export function useAuth() {
     }
   }, [])
 
-  const signUp = useCallback(async (name: string, pin: string) => {
+  const signUp = useCallback(async (name: string, pin: string, beforeReveal?: () => Promise<void>) => {
     const legacy = consumeLegacyState()
     const res = await api.signUp(name, pin, legacy)
     if (isNativeApp() && res.token) setToken(res.token)
+    await beforeReveal?.()
     setStudent(res.student)
     return res
   }, [])
 
-  const logIn = useCallback(async (name: string, pin: string) => {
+  const logIn = useCallback(async (name: string, pin: string, beforeReveal?: () => Promise<void>) => {
     const res = await api.logIn(name, pin)
     if (isNativeApp() && res.token) setToken(res.token)
+    await beforeReveal?.()
     setStudent(res.student)
     return res
   }, [])

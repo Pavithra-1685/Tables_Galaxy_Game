@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AnalyticsView } from './components/AnalyticsView'
 import { Header, type AppTab } from './components/Header'
 import { LoginView } from './components/LoginView'
@@ -20,6 +20,11 @@ const TRAINER_QUESTIONS = 6
 export default function App() {
   const { student, loading, signUp, logIn, logOut } = useAuth()
   const [soundOn, setSoundOn] = useState(() => isSoundEnabled())
+  const [entrySuccess, setEntrySuccess] = useState(false)
+
+  useEffect(() => {
+    if (student) setEntrySuccess(false)
+  }, [student])
 
   function toggleSound() {
     const next = !soundOn
@@ -27,11 +32,18 @@ export default function App() {
     setSoundOn(next)
   }
 
+  /** Brief celebration beat before the game main menu opens. */
+  async function celebrateEntry() {
+    playSound('win')
+    setEntrySuccess(true)
+    await new Promise((resolve) => window.setTimeout(resolve, 700))
+  }
+
   if (loading) {
     return (
-      <div className="login-shell">
+      <div className="login-shell game-entry">
         <div className="card login-loading" role="status">
-          <Mascot mood="thinking" message="Warming up the starship…" size="medium" showSpeech />
+          <Mascot mood="loading" message="Warming up the starship…" size="medium" showSpeech />
           <p>Getting your space account ready…</p>
         </div>
       </div>
@@ -43,8 +55,9 @@ export default function App() {
       <LoginView
         soundOn={soundOn}
         onToggleSound={toggleSound}
-        onSignUp={signUp}
-        onLogIn={logIn}
+        onSignUp={(name, pin) => signUp(name, pin, celebrateEntry)}
+        onLogIn={(name, pin) => logIn(name, pin, celebrateEntry)}
+        success={entrySuccess}
       />
     )
   }
@@ -191,7 +204,6 @@ function LearningApp({ student, soundOn, onToggleSound, onSignOut }: LearningApp
                   playSound('tap')
                   setView('trainer')
                 }}
-                onOpenAnalytics={() => changeTab('analytics')}
               />
             )}
 
